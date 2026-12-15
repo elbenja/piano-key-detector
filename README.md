@@ -8,6 +8,8 @@ Open the app in desktop Chrome or MIDIWeb Browser, pair or plug in your piano, t
 
 Press a key on screen to play it through the connected piano. Without a MIDI piano, both pages use a built-in browser piano sound, and you can answer Echo Keys phrases on the on-screen keys.
 
-Echo Keys can also teach a song phrase by phrase: pick one from the **Songs** list. To add a song, put a MIDI file with a single-note melody in `midi-songs/`. The file name sets the order and the title, so `6-fur-elise.mid` becomes "Fur Elise". Every two bars become one phrase. Files with chords or two hands are skipped, so add a version with only the melody.
+Echo Keys can also teach a song: pick one from the **Songs** list. Each song starts with its most repeated patterns, continues with longer sections, and ends with the whole song from memory. Each stage covers the right hand, then the left, and the app plays the other hand along with you.
+
+To add a song, put a MIDI file in `midi-songs/` with the melody in the first track and, if there is one, the left hand in the second. The file name sets the order and the title, so `9-silent-night.mid` becomes "Silent Night". `build-songs.mjs` finds the patterns and sections. Files with chords in the first track are skipped.
 
 Netlify runs `node build-songs.mjs` to turn the MIDI files into `public/songs.json` and `node build-headers.mjs` to generate the script policy, then serves the static files in `public/`. Run `node build-songs.mjs` once before serving `public/` locally.

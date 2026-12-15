@@ -46,13 +46,14 @@
     #midi-status[data-connected="true"]::before { background: var(--accent); }
 
     main { padding-block: 49px; }
-    .intro { margin-bottom: 30px; }
+    .intro { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 30px; }
     h1 { font: 400 clamp(43px, 7vw, 72px)/1 Georgia, serif; letter-spacing: -.055em; }
     .intro p { font-size: 16px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
     .layout { display: flex; gap: 18px; align-items: flex-start; }
 
     .panel { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
-    .game { flex: 1; min-width: 0; overflow: hidden; }
+    .practice { flex: 1; min-width: 0; display: grid; gap: 18px; }
+    .game { min-width: 0; overflow: hidden; }
     .stage { padding: 28px; background: radial-gradient(ellipse at 50% 130%, #303e28, transparent 68%); }
     .progress { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
     .progress strong { font-size: 13px; font-weight: 550; color: var(--accent); }
@@ -87,23 +88,26 @@
     aside h2 { font-size: 15px; font-weight: 650; margin-bottom: 12px; }
     .songs { display: grid; gap: 2px; margin: 0 -10px 20px; padding: 0; list-style: none; }
     .song { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; color: var(--text); background: transparent; font-size: 14px; text-align: left; }
-    .song:hover { background: #273026; }
+    .song:hover:not(:disabled, [aria-current]) { background: #273026; }
     .song span { flex: 0 0 auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
     .song[aria-current], .song[aria-current] span { background: var(--accent); color: #202a16; }
+    .path { padding: 12px; }
+    .path .songs { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(var(--hands), auto); grid-auto-flow: column; gap: 4px 12px; margin: 0; }
     .progression { border-top: 1px solid var(--line); padding-block: 18px 8px; }
     .levels { display: grid; gap: 9px; margin: 0; padding-left: 22px; color: var(--muted); font-size: 13px; }
     .levels [aria-current="step"] { color: var(--accent); font-weight: 650; }
     .level-progress { margin-top: 15px; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .field { display: grid; gap: 7px; color: var(--muted); font-size: 13px; }
     select { width: 100%; padding: 7px 9px; border: 1px solid #55634f; color: var(--text); background: #252e25; border-radius: 8px; }
-    .hint-option { display: flex; align-items: center; gap: 8px; min-height: 42px; border-top: 1px solid var(--line); padding-top: 11px; font-size: 13px; }
-    .hint-option input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+    .hint-toggle { display: grid; place-items: center; flex: 0 0 auto; width: 60px; height: 60px; padding: 0; border-radius: 50%; }
+    .hint-toggle[aria-pressed="true"] .eye-slash { display: none; }
     .devices { display: grid; gap: 12px; border-top: 1px solid var(--line); margin-top: 11px; padding-top: 16px; }
 
     @media (max-width: 720px) {
       .shell { width: calc(100% - 32px); }
       .layout { flex-direction: column; align-items: stretch; }
       aside { flex-basis: auto; }
+      .path .songs { grid-template: none; grid-auto-flow: row; }
       main { padding-block: 32px; }
     }
     @media (max-width: 560px) {
@@ -120,6 +124,8 @@
       .stage { padding: 18px; }
       .keybed { padding-inline: 12px; }
       .piano { height: 96px; }
+      .wide .key { font-size: 9px; }
+      .wide .key:not([aria-label^="C"]) { font-size: 0; }
     }
   </style>
 </head>
@@ -139,8 +145,16 @@
   </header>
   <main class="shell">
     <div class="intro">
-      <h1>Play it by ear.</h1>
-      <p>Hear a melody, then play it back one note at a time on your piano or the on-screen keys.</p>
+      <div>
+        <h1>Play it by ear.</h1>
+        <p>Hear a melody, then play it back one note at a time on your piano or the on-screen keys.</p>
+      </div>
+      <button class="button hint-toggle" id="hints" type="button" aria-label="Show keys during playback" aria-pressed="false" title="Show keys during playback">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.8"/>
+          <path class="eye-slash" d="m3 3 18 18"/>
+        </svg>
+      </button>
     </div>
     <div class="layout">
       <aside class="panel" id="sidebar" aria-label="Songs and settings">
@@ -151,12 +165,12 @@
           <ol class="levels" id="levels"></ol>
           <p class="level-progress" id="level-progress"></p>
         </div>
-        <label class="hint-option"><input type="checkbox" id="hints">Show keys during playback</label>
         <div class="devices" id="devices" hidden>
           <label class="field">MIDI input<select id="input"></select></label>
           <label class="field">MIDI output<select id="output"></select></label>
         </div>
       </aside>
+      <div class="practice">
       <section class="panel game" aria-label="Melody practice">
         <div class="keybed" id="keybed">
           <div class="range-label"><span>Keyboard guide</span><span id="range-label">C4–G4</span></div>
@@ -179,6 +193,10 @@
           </div>
         </div>
       </section>
+      <nav class="panel path" id="path" aria-label="Song path" hidden>
+        <ol class="songs" id="song-steps"></ol>
+      </nav>
+      </div>
     </div>
   </main>
   <script>
@@ -205,6 +223,8 @@
     const songsToggle = document.querySelector('#songs-toggle');
     const songList = document.querySelector('#songs');
     const progression = document.querySelector('#progression');
+    const path = document.querySelector('#path');
+    const songStepList = document.querySelector('#song-steps');
     const smallScreen = matchMedia('(max-width: 720px)');
 
     const scale = [60, 62, 64, 65, 67, 69, 71, 72];
@@ -219,22 +239,32 @@
     const phrasesPerStep = 3;
     const practiceStep = 460;
     const progressKey = 'echo-keys-completed-phrases';
-    const songProgressKey = 'echo-keys-song-progress';
+    const songProgressKey = 'echo-keys-song-steps';
     const isCasio = /casio|privia|px[- ]?s1100|wu[- ]?bt10/i;
+    const shortcutNote = 21; // A0
+    const doublePressMs = 500;
+    const longestNoteMs = 2500;
     const keys = new Map();
     const held = new Set();
     const pressed = new Map();
+    const practiceHistory = [];
     const browserPiano = createBrowserPiano();
     let midiAccess;
     let input;
     let output = browserPiano;
     let songs = [];
     let song; // Unset during free practice.
+    let songStep = 0;
     let songPhrase = 0;
+    let songRunProgress = 0;
+    let practiceIndex = -1;
     let phrase = [];
     let stepTimes = [];
+    let otherHand = []; // What the app plays along with each note.
+    let otherTimers = [];
+    const otherNotes = new Map();
     let phraseExercise;
-    let phraseCounted = false;
+    let lastShortcutPress;
     let phase = 'idle';
     let matched = 0;
     let showing = -1;
@@ -328,16 +358,62 @@
       }
     }
 
-    // Where a song continues. A finished song starts again.
-    function nextSongPhrase() {
-      const done = songProgress[song.id] ?? 0;
-      return done < song.phrases.length ? done : 0;
+    function phrasesDone({ id }, index) {
+      return songProgress[id]?.[index] ?? 0;
     }
 
-    function songStatus({ id, phrases }) {
-      const done = songProgress[id] ?? 0;
-      if (!done) return '';
-      return done < phrases.length ? `${done} of ${phrases.length}` : 'Done';
+    function stepFinished(choice, index) {
+      return phrasesDone(choice, index) >= choice.steps[index].phrases.length;
+    }
+
+    // The first step that is not finished yet, or -1.
+    function openStep(choice) {
+      return choice.steps.findIndex((_, index) => !stepFinished(choice, index));
+    }
+
+    // Where a step continues. A finished step starts again.
+    function nextSongPhrase() {
+      return stepFinished(song, songStep) ? 0 : phrasesDone(song, songStep);
+    }
+
+    function songStatus(choice) {
+      const open = openStep(choice);
+      if (open === -1) return 'Done';
+      return open || phrasesDone(choice, 0) ? `Step ${open + 1} of ${choice.steps.length}` : '';
+    }
+
+    function renderPath() {
+      path.hidden = !song;
+      if (!song) return;
+      const open = openStep(song);
+      songStepList.style.setProperty('--hands', song.steps.at(-1).hand ? 2 : 1);
+      songStepList.replaceChildren(...song.steps.map(({ title, phrases }, index) => {
+        const item = document.createElement('li');
+        const button = document.createElement('button');
+        const status = document.createElement('span');
+        const done = phrasesDone(song, index);
+        button.type = 'button';
+        button.className = 'song';
+        button.disabled = open !== -1 && index > open;
+        if (index === songStep) button.setAttribute('aria-current', 'step');
+        if (stepFinished(song, index)) status.textContent = 'Done';
+        else if (done) status.textContent = `${done} of ${phrases.length}`;
+        button.append(title, status);
+        button.addEventListener('click', () => {
+          if (smallScreen.matches) showSidebar(false);
+          selectSongStep(index);
+        });
+        item.append(button);
+        return item;
+      }));
+    }
+
+    function selectSongStep(index, message, title) {
+      stopPlayback();
+      releaseKeys();
+      songStep = index;
+      renderPiano();
+      endPractice(message, title);
     }
 
     function renderSongs() {
@@ -365,11 +441,8 @@
     function selectSong(next) {
       if (smallScreen.matches) showSidebar(false);
       if (next === song) return;
-      stopPlayback();
-      releaseKeys();
       song = next;
-      renderPiano();
-      endPractice();
+      selectSongStep(song ? Math.max(0, openStep(song)) : 0);
     }
 
     function showSidebar(show) {
@@ -386,9 +459,11 @@
 
     function renderProgress() {
       renderSongs();
+      renderPath();
       progression.hidden = Boolean(song);
       if (song) {
-        levelLabel.textContent = `Phrase ${songPhrase + 1} of ${song.phrases.length}`;
+        const { title, phrases } = song.steps[songStep];
+        levelLabel.textContent = `${title} · ${songPhrase + 1} of ${phrases.length}`;
         return;
       }
       const upcoming = nextExercise();
@@ -429,9 +504,9 @@
       return [1, 3, 6, 8, 10].includes(note % 12);
     }
 
-    // Shows every white key the song needs, and at least eight.
+    // Shows every white key the step needs, and at least eight.
     function renderPiano() {
-      const notes = song ? song.phrases.flat().map(([note]) => note) : scale;
+      const notes = song ? song.steps[songStep].phrases.flat().map(([note]) => note) : scale;
       let low = Math.min(...notes);
       let high = Math.max(...notes);
       if (isBlack(low)) low--;
@@ -444,12 +519,13 @@
         if (!isBlack(note)) whites++;
       }
       keybed.style.setProperty('--whites', whites);
+      keybed.classList.toggle('wide', whites > 14);
     }
 
     function renderKeyboard() {
       const allowed = song ? [...keys.keys()].filter(note => !isBlack(note)) : scale.slice(0, (phraseExercise ?? nextExercise()).range);
       const active = new Set([...held].map(note => note % 128));
-      if (hints.checked && sounding !== undefined) active.add(sounding);
+      if (hints.getAttribute('aria-pressed') === 'true' && sounding !== undefined) active.add(sounding);
       for (const [note, key] of keys) {
         key.classList.toggle('in-range', allowed.includes(note));
         key.classList.toggle('lit', active.has(note));
@@ -459,7 +535,7 @@
     }
 
     function renderSteps() {
-      const count = phrase.length || (song ? song.phrases[songPhrase] : nextExercise()).length;
+      const count = phrase.length || (song ? song.steps[songStep].phrases[songPhrase] : nextExercise()).length;
       lengthLabel.textContent = song ? song.title : `${count}-note phrase`;
       if (steps.childElementCount !== count) {
         steps.replaceChildren(...Array.from({ length: count }, (_, index) => {
@@ -500,7 +576,7 @@
       if (output?.state === 'connected') output.send([0x80, note, 0]);
     }
 
-    function stopPlayback() {
+    function finishStep() {
       clearTimeout(timer);
       showing = -1;
       try {
@@ -510,10 +586,47 @@
       }
     }
 
+    function stopPlayback() {
+      finishStep();
+      otherTimers.forEach(clearTimeout);
+      for (const note of [...otherNotes.keys()]) releaseOther(note);
+    }
+
+    function releaseOther(note) {
+      if (!otherNotes.has(note)) return;
+      clearTimeout(otherNotes.get(note));
+      otherNotes.delete(note);
+      try {
+        output.send([0x80, note, 0]);
+      } catch {
+        // The port may have disconnected before its state-change event arrived.
+      }
+    }
+
+    // Plays the other hand from this note until the next one. Playing on skips the rest.
+    function playOther(index) {
+      const beat = 60000 / song?.bpm;
+      otherTimers.forEach(clearTimeout);
+      otherTimers = (otherHand[index] ?? []).map(([delay, beats, notes]) => setTimeout(() => {
+        for (const note of notes) {
+          releaseOther(note);
+          try {
+            output.send([0x90, note, 50]);
+          } catch {
+            // The port may have disconnected before its state-change event arrived.
+          }
+          otherNotes.set(note, setTimeout(() => releaseOther(note), beats * beat * .95));
+        }
+      }, delay * beat));
+    }
+
     function endPractice(message = '', title = '') {
       stopPlayback();
       phrase = [];
       phraseExercise = undefined;
+      practiceHistory.length = 0;
+      practiceIndex = -1;
+      lastShortcutPress = undefined;
       if (song) songPhrase = nextSongPhrase();
       matched = 0;
       wrongNote = undefined;
@@ -521,9 +634,23 @@
       setPhase('idle', title, message);
     }
 
-    // The silence that keeps repeated notes apart.
-    function stepGap(index) {
-      return Math.min(145, stepTimes[index] * .32);
+    // Each note stops a little early, which keeps repeated notes apart.
+    function stepHold(index) {
+      const gap = Math.min(145, stepTimes[index] * .32);
+      return Math.min(stepTimes[index] - gap, longestNoteMs);
+    }
+
+    function askForAnswer() {
+      const step = song?.steps[songStep];
+      let detail = 'Play the phrase back on the keyboard.';
+      if (step?.fromMemory) {
+        detail = `Play ${step.hand ? `the ${step.hand}` : 'the song'} from memory. Replay the phrase if you get stuck.`;
+      } else if (step?.hand) {
+        detail = `Play the ${step.hand}. The app adds the other hand as you go.`;
+      }
+      matched = 0;
+      wrongNote = undefined;
+      setPhase('answer', 'Your turn', detail);
     }
 
     function playStep(index, onEnd) {
@@ -538,12 +665,13 @@
       showing = index;
       renderSteps();
       renderKeyboard();
+      if (onEnd) playOther(index);
       timer = setTimeout(() => {
-        stopPlayback();
+        finishStep();
         renderSteps();
         renderKeyboard();
         onEnd?.();
-      }, stepTimes[index] - stepGap(index));
+      }, stepHold(index));
     }
 
     function previewStep(index) {
@@ -560,10 +688,15 @@
 
       function playNote(index) {
         playStep(index, () => {
+          const last = index + 1 === phrase.length;
           timer = setTimeout(() => {
-            if (index + 1 < phrase.length) playNote(index + 1);
-            else setPhase('answer', 'Your turn', 'Play the phrase back on the keyboard.');
-          }, stepGap(index));
+            if (last) {
+              stopPlayback();
+              askForAnswer();
+            } else {
+              playNote(index + 1);
+            }
+          }, last ? 145 : stepTimes[index] - stepHold(index));
         });
       }
 
@@ -593,55 +726,92 @@
       return melody;
     }
 
+    function playSelectedPhrase(listen = true) {
+      if (song) {
+        const notes = song.steps[songStep].phrases[songPhrase];
+        phrase = notes.map(([note]) => note);
+        stepTimes = notes.map(([, beats]) => beats * 60000 / song.bpm);
+        otherHand = notes.map(([, , chords]) => chords);
+      } else {
+        const entry = practiceHistory[practiceIndex];
+        phrase = entry.notes;
+        phraseExercise = entry.exercise;
+        stepTimes = phrase.map(() => practiceStep);
+        otherHand = [];
+      }
+      renderProgress();
+      if (listen) playPhrase();
+      else askForAnswer();
+    }
+
     function startNextPhrase() {
       if (song) {
-        songPhrase = nextSongPhrase();
-        phrase = song.phrases[songPhrase].map(([note]) => note);
-        stepTimes = song.phrases[songPhrase].map(([, beats]) => beats * 60000 / song.bpm);
-        phraseCounted = false;
-        renderProgress();
-        playPhrase();
-        return;
+        if (phase === 'idle') songRunProgress = songPhrase;
+        else songPhrase++;
+      } else {
+        practiceIndex++;
+        if (practiceIndex === practiceHistory.length) {
+          const exercise = nextExercise();
+          let notes;
+          do {
+            notes = makePhrase(exercise);
+          } while (notes.length === phrase.length && notes.every((note, index) => note === phrase[index]));
+          practiceHistory.push({ notes, exercise, counted: false });
+        }
       }
-      phraseExercise = nextExercise();
-      let melody;
-      do {
-        melody = makePhrase(phraseExercise);
-      } while (melody.length === phrase.length && melody.every((note, index) => note === phrase[index]));
-      phrase = melody;
-      stepTimes = melody.map(() => practiceStep);
-      phraseCounted = false;
-      renderProgress();
-      playPhrase();
+      playSelectedPhrase(!song?.steps[songStep].fromMemory);
+    }
+
+    function playPreviousPhrase() {
+      if (song) {
+        if (songPhrase === 0) return;
+        songPhrase--;
+      } else {
+        if (practiceIndex < 1) return;
+        practiceIndex--;
+      }
+      playSelectedPhrase();
     }
 
     function completeSongPhrase() {
-      if (!phraseCounted) {
-        phraseCounted = true;
-        songProgress[song.id] = songPhrase + 1;
+      const { title, phrases, fromMemory } = song.steps[songStep];
+      if (songPhrase >= songRunProgress) {
+        songRunProgress = songPhrase + 1;
+        const done = songProgress[song.id] ??= song.steps.map(() => 0);
+        done[songStep] = Math.max(done[songStep] ?? 0, songRunProgress);
         try {
           localStorage.setItem(songProgressKey, JSON.stringify(songProgress));
         } catch {
           // Song progress remains available for this page session.
         }
       }
-      if (songPhrase + 1 === song.phrases.length) {
-        endPractice(`You finished ${song.title}.`, 'Song complete');
+      if (songPhrase + 1 < phrases.length) {
+        if (fromMemory) {
+          startNextPhrase();
+          return;
+        }
+        renderProgress();
+        setPhase('complete', 'Phrase complete', 'Get ready for the next phrase.');
+        timer = setTimeout(startNextPhrase, 1500);
         return;
       }
       renderProgress();
-      setPhase('complete', 'Phrase complete', 'Get ready for the next phrase.');
-      timer = setTimeout(startNextPhrase, 1500);
+      const next = song.steps[songStep + 1];
+      const heading = next ? 'Step complete' : 'Song complete';
+      const detail = next ? `You finished “${title}”. Next: “${next.title}”.` : `You played all of ${song.title}.`;
+      setPhase('complete', heading, detail);
+      timer = setTimeout(() => selectSongStep(next ? songStep + 1 : songStep, detail, heading), 2000);
     }
 
     function completePhrase() {
-      stopPlayback();
+      finishStep();
       if (song) {
         completeSongPhrase();
         return;
       }
-      if (!phraseCounted) {
-        phraseCounted = true;
+      const entry = practiceHistory[practiceIndex];
+      if (!entry.counted) {
+        entry.counted = true;
         completed++;
         try {
           localStorage.setItem(progressKey, String(completed));
@@ -651,7 +821,7 @@
         renderProgress();
       }
 
-      const upcoming = nextExercise();
+      const upcoming = practiceHistory[practiceIndex + 1]?.exercise ?? nextExercise();
       let detail = 'Get ready for the next phrase.';
       if (upcoming.index > phraseExercise.index) {
         detail = `Level ${upcoming.index + 1} unlocked.`;
@@ -665,13 +835,16 @@
     function checkAnswer(note) {
       if (phase !== 'answer') return;
       if (note !== phrase[matched]) {
-        matched = 0;
+        const keepPlace = song?.steps[songStep].keepPlace;
+        if (!keepPlace) matched = 0;
         wrongNote = note;
-        setPhase('answer', 'Try again', `You played ${noteName(note)}. Start the phrase from the beginning.`, true);
+        const advice = keepPlace ? 'Try that note again.' : 'Start the phrase from the beginning.';
+        setPhase('answer', 'Try again', `You played ${noteName(note)}. ${advice}`, true);
         return;
       }
 
       wrongNote = undefined;
+      playOther(matched);
       matched++;
       if (matched === phrase.length) {
         completePhrase();
@@ -680,7 +853,18 @@
       }
     }
 
-    function onMidiMessage({ data }) {
+    function pressPreviousShortcut() {
+      if (phase === 'idle') return;
+      const now = performance.now();
+      if (lastShortcutPress === undefined || now - lastShortcutPress > doublePressMs) {
+        lastShortcutPress = now;
+        return;
+      }
+      lastShortcutPress = undefined;
+      playPreviousPhrase();
+    }
+
+    function onMidiMessage({ data }, fromPiano = true) {
       const [status, note, velocity] = data;
       const command = status & 0xf0;
       const channel = status & 0x0f;
@@ -691,7 +875,14 @@
         }
       } else if (velocity !== undefined && (command === 0x80 || command === 0x90)) {
         if (command === 0x90 && velocity > 0) {
-          if (!held.has(channelNote)) checkAnswer(note);
+          if (!held.has(channelNote)) {
+            if (fromPiano && note === shortcutNote && !(phase === 'answer' && phrase[matched] === note)) {
+              pressPreviousShortcut();
+            } else {
+              lastShortcutPress = undefined;
+              checkAnswer(note);
+            }
+          }
           held.add(channelNote);
         } else {
           held.delete(channelNote);
@@ -708,7 +899,7 @@
       } catch {
         // The port may have disconnected before its state-change event arrived.
       }
-      onMidiMessage({ data: [0x90, note, 88] });
+      onMidiMessage({ data: [0x90, note, 88] }, false);
     }
 
     function releaseKey(id) {
@@ -792,7 +983,12 @@
 
     inputPicker.addEventListener('change', syncPorts);
     outputPicker.addEventListener('change', syncPorts);
-    hints.addEventListener('change', renderKeyboard);
+    hints.addEventListener('click', () => {
+      const show = hints.getAttribute('aria-pressed') !== 'true';
+      hints.setAttribute('aria-pressed', String(show));
+      hints.classList.toggle('primary', show);
+      renderKeyboard();
+    });
     advance.addEventListener('click', startNextPhrase);
     replay.addEventListener('click', playPhrase);
     stop.addEventListener('click', () => endPractice());
