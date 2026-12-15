@@ -49,6 +49,7 @@
     .mark {
       width: 31px;
       height: 27px;
+      flex: none;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 1px;
@@ -59,16 +60,10 @@
 
     .mark span { background: var(--surface); border-radius: 1px; }
     .mark span:nth-child(2) { background: #df927b; }
-    .instrument { margin-left: auto; color: var(--muted); font-weight: 500; }
+    .brand { white-space: nowrap; }
 
     main { padding-block: 44px 32px; }
-    .intro {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(290px, 350px);
-      align-items: end;
-      gap: 28px;
-      margin-top: 34px;
-    }
+    .intro { margin-top: 34px; }
 
     h1 {
       margin: 0;
@@ -87,15 +82,17 @@
     }
 
     .connection {
-      display: grid;
-      gap: 9px;
-      padding: 15px;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      margin-left: auto;
+      padding-block: 8px;
     }
 
-    .status {
+    .status:not([hidden]) {
       display: flex;
       gap: 8px;
       align-items: center;
@@ -116,14 +113,12 @@
 
     .connection .hint {
       margin: 0;
+      max-width: 100%;
+      color: var(--muted);
       font-size: 12px;
+      font-weight: 500;
       line-height: 1.45;
-    }
-
-    .connection-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
+      text-align: right;
     }
 
     .connect {
@@ -139,22 +134,18 @@
     }
 
     .connect:hover { background: #414940; }
-    .connect.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
-    .connect.secondary:hover { background: var(--paper); }
     .connect:disabled { cursor: wait; opacity: .65; }
 
-    .inputs {
-      width: 100%;
-      padding: 6px;
+    .devices {
+      min-width: 0;
+      max-width: min(100%, 240px);
+      padding: 7px 9px;
       border: 1px solid var(--line);
       border-radius: 5px;
       background: var(--surface);
       color: var(--ink);
       font-size: 13px;
     }
-
-    .output-control { color: var(--muted); font-size: 12px; }
-    .output-control .inputs { margin-top: 4px; }
 
     .panel {
       padding: 22px 24px 16px;
@@ -286,7 +277,7 @@
       .masthead-inner, main { width: calc(100% - 32px); }
       .masthead-inner { min-height: 56px; }
       main { padding-block: 26px; }
-      .intro { grid-template-columns: 1fr; gap: 18px; margin-top: 20px; }
+      .intro { margin-top: 20px; }
       .intro p { margin-top: 8px; }
       .panel { padding: 15px 12px 12px; }
       .readout { margin-bottom: 12px; }
@@ -298,8 +289,16 @@
   <header class="masthead">
     <div class="masthead-inner">
       <div class="mark" aria-hidden="true"><span></span><span></span><span></span></div>
-      <span>Piano monitor</span>
-      <span class="instrument">Casio Privia PX-S1100</span>
+      <span class="brand">Piano monitor</span>
+      <div class="connection" id="connection">
+        <button class="connect" type="button" id="connect">Connect MIDI</button>
+        <select class="devices" id="devices" aria-label="MIDI device" hidden></select>
+        <div class="status" id="status" role="status" hidden>
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text"></span>
+        </div>
+        <p class="hint" id="hint" role="status" hidden></p>
+      </div>
     </div>
   </header>
 
@@ -327,27 +326,8 @@
     </section>
 
     <section class="intro" aria-labelledby="title">
-      <div>
-        <h1 id="title">Piano key detector</h1>
-        <p>See the notes you play on the keyboard and grand staff.</p>
-      </div>
-
-      <div class="connection" id="connection">
-        <div class="status" role="status">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span id="status-text">MIDI disconnected</span>
-        </div>
-        <div class="connection-actions">
-          <button class="connect" type="button" id="connect">Connect MIDI</button>
-          <button class="connect secondary" type="button" id="microphone">Use microphone</button>
-        </div>
-        <select class="inputs" id="inputs" aria-label="MIDI input" hidden></select>
-        <label class="output-control" id="output-control" hidden>
-          Play keys through
-          <select class="inputs" id="outputs"></select>
-        </label>
-        <p class="hint" id="hint">Connect your piano over USB or Bluetooth MIDI, or play near your microphone.</p>
-      </div>
+      <h1 id="title">Piano key detector</h1>
+      <p>See the notes you play on the keyboard and grand staff.</p>
     </section>
   </main>
 
@@ -365,15 +345,12 @@
     const ctx = canvas.getContext("2d");
     const notes = document.getElementById("notes");
     const connection = document.getElementById("connection");
+    const connectionStatus = document.getElementById("status");
     const statusText = document.getElementById("status-text");
     const hint = document.getElementById("hint");
     const connectButton = document.getElementById("connect");
-    const micButton = document.getElementById("microphone");
-    const inputPicker = document.getElementById("inputs");
-    const outputControl = document.getElementById("output-control");
-    const outputPicker = document.getElementById("outputs");
+    const devicePicker = document.getElementById("devices");
     const previewHint = document.getElementById("preview-hint");
-    const inputHint = hint.textContent;
     const visualPreviewHint = previewHint.textContent;
 
     const keys = new Map();
@@ -387,8 +364,6 @@
     let activeInput;
     let activeOutput;
     let preferredId;
-    let micCapture;
-    let micNote = null;
 
     function buildKeyboard() {
       let whiteCount = 0;
@@ -483,11 +458,7 @@
 
     function renderNotes() {
       const playing = new Set(previews.values());
-      if (micCapture?.frame) {
-        if (micNote !== null) playing.add(micNote);
-      } else {
-        for (const channelNote of held) playing.add(channelNote % 128);
-      }
+      for (const channelNote of held) playing.add(channelNote % 128);
       sounding = [...playing].sort((a, b) => a - b);
 
       for (const [note, { key }] of keys) key.classList.toggle("is-playing", playing.has(note));
@@ -527,75 +498,91 @@
       } else {
         return;
       }
-      if (micCapture?.frame) return;
       renderNotes();
       if (noteOn) revealNote(note);
     }
 
-    function showConnection(state, title, instruction) {
+    function showConnection(state, title, instruction = "") {
       connection.dataset.state = state;
+      connectionStatus.hidden = state === "connected" && !devicePicker.hidden;
       statusText.textContent = title;
       hint.textContent = instruction;
+      hint.hidden = !instruction;
+    }
+
+    function getMidiDevices() {
+      const groups = new Map();
+      for (const [direction, ports] of [["input", midiAccess.inputs], ["output", midiAccess.outputs]]) {
+        for (const port of ports?.values() ?? []) {
+          if (port.state !== "connected") continue;
+          const name = port.name?.trim().replace(/[\s:-]+(?:input|output|in|out)$/i, "");
+          const id = name ? "name:" + name.toLowerCase() : "port:" + port.id;
+          const group = groups.get(id) ?? { name: name || "MIDI device", input: [], output: [] };
+          group[direction].push(port);
+          groups.set(id, group);
+        }
+      }
+
+      const devices = [];
+      for (const [id, { name, input, output }] of groups) {
+        if (input.length <= 1 && output.length <= 1) {
+          devices.push({ id, name, input: input[0], output: output[0] });
+          continue;
+        }
+
+        // Same-named devices have no reliable pairing when several expose the same direction.
+        for (const [direction, ports] of [["input", input], ["output", output]]) {
+          ports.forEach((port, index) => devices.push({
+            id: direction + ":" + port.id,
+            name: name + " · " + direction + " " + (index + 1),
+            [direction]: port,
+          }));
+        }
+      }
+      return devices;
     }
 
     function syncMidiPorts() {
-      const available = [...midiAccess.inputs.values()].filter(input => input.state === "connected");
-      const selected = available.find(input => input.id === preferredId)
-        ?? available.find(input => /casio|px[- ]?s1100/i.test(input.name))
-        ?? available[0];
-      const outputs = [...(midiAccess.outputs?.values() ?? [])].filter(output => output.state === "connected");
-      const output = outputs.find(port => port.id === outputPicker.value);
-
+      const devices = getMidiDevices();
+      const device = devices.find(item => item.id === preferredId)
+        ?? devices.find(item => /casio|privia|px[- ]?s1100|wu[- ]?bt10/i.test(item.name))
+        ?? devices.find(item => item.input && item.output)
+        ?? devices[0];
+      const input = device?.input;
+      const output = device?.output;
       if (activeOutput?.id !== output?.id) releaseOutputNotes();
       activeOutput = output;
-      outputPicker.replaceChildren(
-        new Option(outputs.length ? "On-screen preview" : "No MIDI output available", ""),
-        ...outputs.map(port => new Option(port.name || "MIDI output", port.id)),
-      );
-      outputPicker.value = output?.id ?? "";
-      outputPicker.disabled = outputs.length === 0;
-      outputControl.hidden = false;
       previewHint.textContent = output
-        ? "Press a key on the chart to play it through your MIDI output."
+        ? "Press a key on the chart to play it through your piano."
         : visualPreviewHint;
 
-      if (activeInput !== selected) {
+      if (activeInput !== input) {
         if (activeInput) activeInput.onmidimessage = null;
-        activeInput = selected;
+        activeInput = input;
         held.clear();
         renderNotes();
         if (activeInput) activeInput.onmidimessage = onMidiMessage;
       }
 
-      inputPicker.replaceChildren(...available.map(input => new Option(input.name || "MIDI input", input.id)));
-      inputPicker.value = selected?.id ?? "";
-      inputPicker.hidden = Boolean(micCapture) || available.length < 2;
-      if (micCapture) return;
-      connectButton.hidden = Boolean(selected) || outputs.length > 0;
-
-      if (selected) {
-        showConnection("connected", "MIDI connected", selected.name || "MIDI input");
-      } else if (outputs.length) {
-        showConnection("connected", "MIDI connected", "Select a MIDI output to play the on-screen keys.");
+      devicePicker.replaceChildren(...devices.map(item => new Option(item.name, item.id)));
+      devicePicker.value = device?.id ?? "";
+      devicePicker.hidden = devices.length < 2;
+      connectButton.hidden = Boolean(device);
+      if (device) {
+        showConnection("connected", device.name);
       } else {
-        showConnection("waiting", "Waiting for piano", "Connect and power on the piano. This list updates automatically.");
-        connectButton.textContent = "Refresh";
+        connectButton.textContent = "Refresh MIDI";
+        showConnection("waiting", "Waiting for piano", "Connect and power on the piano.");
       }
     }
 
     connectButton.addEventListener("click", async () => {
       if (!navigator.requestMIDIAccess) {
-        if (micCapture) {
-          hint.textContent = "Microphone is listening. For MIDI, open the app in desktop Chrome or MIDIWeb Browser.";
-        } else {
-          showConnection("error", "MIDI unavailable", "Open the app in desktop Chrome or MIDIWeb Browser for MIDI.");
-        }
+        showConnection("error", "MIDI unavailable", "Open the app in desktop Chrome or MIDIWeb Browser.");
         return;
       }
 
-      stopMicrophone();
       connectButton.disabled = true;
-      micButton.disabled = true;
       try {
         if (!midiAccess) {
           showConnection("waiting", "Requesting MIDI access", "Respond to the MIDI permission prompt in your browser.");
@@ -610,158 +597,13 @@
         showConnection("error", "MIDI access unavailable", message);
       } finally {
         connectButton.disabled = false;
-        micButton.disabled = false;
       }
     });
 
-    inputPicker.addEventListener("change", () => {
-      preferredId = inputPicker.value;
+    devicePicker.addEventListener("change", () => {
+      preferredId = devicePicker.value;
       syncMidiPorts();
     });
-
-    outputPicker.addEventListener("change", syncMidiPorts);
-
-    function detectMicNote(samples, sampleRate, difference) {
-      const maxLag = difference.length - 1;
-      const start = samples.length - maxLag;
-      let power = 0;
-      for (let i = start; i < samples.length; i += 2) {
-        power += samples[i] * samples[i];
-      }
-      if (power / Math.ceil(maxLag / 2) < 0.000004) return null;
-
-      // YIN compares the signal with delayed copies and chooses the first strong minimum.
-      const minLag = Math.max(2, Math.floor(sampleRate / 5000));
-      difference[0] = 1;
-      let total = 0;
-      for (let lag = 1; lag <= maxLag; lag++) {
-        let sum = 0;
-        for (let i = start; i < samples.length; i += 2) {
-          const delta = samples[i] - samples[i - lag];
-          sum += delta * delta;
-        }
-        total += sum;
-        difference[lag] = total ? sum * lag / total : 1;
-
-        const period = lag - 1;
-        if (period < minLag || difference[period] >= 0.17
-          || difference[period] > difference[period - 1]
-          || difference[period] >= difference[lag]) continue;
-
-        const left = difference[period - 1];
-        const center = difference[period];
-        const right = difference[lag];
-        const refined = period + (left - right) / (2 * (left - 2 * center + right));
-        const note = Math.round(69 + 12 * Math.log2(sampleRate / refined / 440));
-        return note >= firstNote && note <= lastNote ? note : null;
-      }
-      return null;
-    }
-
-    function listenToMicrophone(capture, analyser) {
-      const { sampleRate } = capture.context;
-      const maxLag = Math.ceil(sampleRate / 26.5);
-      analyser.fftSize = 2 ** Math.ceil(Math.log2(2 * maxLag));
-      const samples = new Float32Array(analyser.fftSize);
-      const difference = new Float32Array(maxLag + 1);
-      let nextSample = 0;
-      let candidate = null;
-      let matches = 0;
-
-      function listen(now) {
-        capture.frame = requestAnimationFrame(listen);
-        if (now < nextSample) return;
-        nextSample = now + 30;
-        analyser.getFloatTimeDomainData(samples);
-        const note = detectMicNote(samples, sampleRate, difference);
-        matches = note === candidate ? matches + 1 : 1;
-        candidate = note;
-        if (note === micNote || matches < (note === null ? 3 : 2)) return;
-        micNote = note;
-        renderNotes();
-        if (note !== null) revealNote(note);
-      }
-
-      capture.frame = requestAnimationFrame(listen);
-    }
-
-    function stopMicrophone() {
-      if (!micCapture) return;
-      const { context, stream, frame } = micCapture;
-      micCapture = undefined;
-      micNote = null;
-      cancelAnimationFrame(frame);
-      stream?.getTracks().forEach(track => track.stop());
-      context.close().catch(() => {});
-      micButton.textContent = "Use microphone";
-      if (midiAccess) syncMidiPorts();
-      else showConnection("waiting", "MIDI disconnected", inputHint);
-      renderNotes();
-    }
-
-    micButton.addEventListener("click", async () => {
-      if (micCapture) {
-        stopMicrophone();
-        return;
-      }
-
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext || !navigator.mediaDevices?.getUserMedia) {
-        showConnection("error", "Microphone unavailable", "Open this page over HTTPS in a browser with microphone support.");
-        return;
-      }
-
-      connectButton.disabled = true;
-      micButton.disabled = true;
-      showConnection("waiting", "Requesting microphone access", "Allow microphone access in your browser to continue.");
-      let capture;
-      try {
-        capture = { context: new AudioContext(), frame: 0 };
-        micCapture = capture;
-        const resume = capture.context.resume().catch(() => {});
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-        });
-        if (micCapture !== capture) {
-          stream.getTracks().forEach(track => track.stop());
-          return;
-        }
-        capture.stream = stream;
-        await resume;
-        if (micCapture !== capture) return;
-        if (capture.context.state !== "running") await capture.context.resume();
-        if (micCapture !== capture) return;
-
-        const analyser = capture.context.createAnalyser();
-        capture.context.createMediaStreamSource(stream).connect(analyser);
-        listenToMicrophone(capture, analyser);
-        for (const track of stream.getAudioTracks()) {
-          track.addEventListener("ended", () => {
-            if (micCapture !== capture) return;
-            stopMicrophone();
-            showConnection("error", "Microphone disconnected", "Select Use microphone to try again.");
-          }, { once: true });
-        }
-        inputPicker.hidden = true;
-        connectButton.textContent = "Connect MIDI";
-        connectButton.hidden = false;
-        micButton.textContent = "Stop microphone";
-        showConnection("connected", "Microphone listening", "Play one note at a time. Audio stays on this device.");
-        renderNotes();
-      } catch (error) {
-        if (capture && micCapture !== capture) return;
-        stopMicrophone();
-        const message = error.name === "NotAllowedError"
-          ? "Allow microphone access in your browser’s site settings, then try again."
-          : "Check that a microphone is available, then try again.";
-        showConnection("error", "Microphone unavailable", message);
-      } finally {
-        connectButton.disabled = false;
-        micButton.disabled = false;
-      }
-    });
-
-    window.addEventListener("pagehide", stopMicrophone);
 
     function moveTabStop(note) {
       keys.get(tabStop).key.tabIndex = -1;
@@ -778,6 +620,7 @@
         return true;
       } catch {
         hint.textContent = "Couldn’t play through the MIDI output. Check the connection and try again.";
+        hint.hidden = false;
         return false;
       }
     }
