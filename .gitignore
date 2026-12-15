@@ -1,3 +1,7 @@
 .netlify/
 .DS_Store
 public/_headers
+public/songs.json
+# Full arrangements, kept out of this public repository.
+midi-songs/4-reverie-westworld.mid
+midi-songs/5-the-entertainer-westworld.mid

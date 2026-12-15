@@ -28,10 +28,11 @@
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
     h1, h2, p { margin: 0; }
 
-    .shell { width: min(1080px, calc(100% - 56px)); margin-inline: auto; }
+    .shell { width: min(1440px, calc(100% - 56px)); margin-inline: auto; }
     header { border-bottom: 1px solid #2e382e; }
     .topbar { min-height: 74px; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
     .brand { display: flex; align-items: center; gap: 11px; font-size: 17px; font-weight: 650; }
+    #songs-toggle { display: flex; align-items: center; gap: 8px; }
     .navigation { margin-right: auto; }
     .page-link { display: inline-flex; align-items: center; min-height: 34px; color: var(--muted); font-size: 13px; text-underline-offset: 3px; }
     .page-link:hover { color: var(--text); }
@@ -48,10 +49,10 @@
     .intro { margin-bottom: 30px; }
     h1 { font: 400 clamp(43px, 7vw, 72px)/1 Georgia, serif; letter-spacing: -.055em; }
     .intro p { font-size: 16px; color: var(--muted); margin-top: 14px; line-height: 1.5; }
-    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 18px; align-items: start; }
+    .layout { display: flex; gap: 18px; align-items: flex-start; }
 
     .panel { border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
-    .game { overflow: hidden; }
+    .game { flex: 1; min-width: 0; overflow: hidden; }
     .stage { padding: 28px; background: radial-gradient(ellipse at 50% 130%, #303e28, transparent 68%); }
     .progress { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
     .progress strong { font-size: 13px; font-weight: 550; color: var(--accent); }
@@ -73,33 +74,44 @@
     .button.quiet { border-color: transparent; background: transparent; color: var(--muted); }
 
     .keybed { padding: 12px 22px 18px; border-bottom: 1px solid var(--line); background: #171d18; }
+    .range-label, .piano { max-width: calc(var(--whites) * 120px); margin-inline: auto; }
     .range-label { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; margin-bottom: 11px; }
-    .piano { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; height: 118px; }
+    .piano { position: relative; display: grid; grid-template-columns: repeat(var(--whites), minmax(0, 1fr)); gap: 3px; height: 118px; }
     .key { display: grid; align-items: end; justify-items: center; padding: 0 0 10px; border: 0; border-radius: 3px 3px 7px 7px; color: #383d31; background: #b8bdb1; font-size: 12px; font-weight: 650; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
     .key.in-range { background: #f4f0df; }
-    .black { position: absolute; top: 0; left: calc(var(--position) * 12.5%); translate: -50% 0; width: 7.4%; height: 60%; border-radius: 0 0 5px 5px; background: #252d25; border: 2px solid #171d18; border-top: 0; box-shadow: 0 3px 0 #111612; }
+    .black { position: absolute; top: 0; left: calc(var(--position) * 100% / var(--whites)); translate: -50% 0; width: calc(59% / var(--whites)); height: 60%; border-radius: 0 0 5px 5px; background: #252d25; border: 2px solid #171d18; border-top: 0; box-shadow: 0 3px 0 #111612; }
     .key.lit { background: var(--accent); color: #202a16; }
     .key.wrong { background: var(--error); color: #342015; }
 
-    aside { padding: 20px; }
-    aside h2 { font-size: 15px; font-weight: 650; margin-bottom: 18px; }
+    aside { flex: 0 0 260px; padding: 20px; }
+    aside h2 { font-size: 15px; font-weight: 650; margin-bottom: 12px; }
+    .songs { display: grid; gap: 2px; margin: 0 -10px 20px; padding: 0; list-style: none; }
+    .song { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; color: var(--text); background: transparent; font-size: 14px; text-align: left; }
+    .song:hover { background: #273026; }
+    .song span { flex: 0 0 auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .song[aria-current], .song[aria-current] span { background: var(--accent); color: #202a16; }
+    .progression { border-top: 1px solid var(--line); padding-block: 18px 8px; }
     .levels { display: grid; gap: 9px; margin: 0; padding-left: 22px; color: var(--muted); font-size: 13px; }
     .levels [aria-current="step"] { color: var(--accent); font-weight: 650; }
     .level-progress { margin-top: 15px; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .field { display: grid; gap: 7px; color: var(--muted); font-size: 13px; }
     select { width: 100%; padding: 7px 9px; border: 1px solid #55634f; color: var(--text); background: #252e25; border-radius: 8px; }
-    .hint-option { display: flex; align-items: center; gap: 8px; min-height: 42px; margin-top: 7px; font-size: 13px; }
+    .hint-option { display: flex; align-items: center; gap: 8px; min-height: 42px; border-top: 1px solid var(--line); padding-top: 11px; font-size: 13px; }
     .hint-option input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
     .devices { display: grid; gap: 12px; border-top: 1px solid var(--line); margin-top: 11px; padding-top: 16px; }
 
     @media (max-width: 720px) {
       .shell { width: calc(100% - 32px); }
-      .layout { grid-template-columns: minmax(0, 1fr); }
+      .layout { flex-direction: column; align-items: stretch; }
+      aside { flex-basis: auto; }
       main { padding-block: 32px; }
     }
     @media (max-width: 560px) {
-      .topbar { flex-wrap: wrap; gap: 4px 10px; padding-block: 8px; }
-      .navigation { flex-basis: 100%; order: 1; }
+      .topbar { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; padding-block: 8px; }
+      .midi { justify-self: end; }
+      .midi .button { white-space: nowrap; }
+      #songs-toggle { justify-self: start; }
+      #songs-toggle, .navigation { order: 1; }
     }
     @media (max-width: 440px) {
       .midi { gap: 8px; }
@@ -114,6 +126,9 @@
 <body>
   <header>
     <div class="shell topbar">
+      <button class="button" id="songs-toggle" type="button" aria-controls="sidebar" aria-expanded="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="2" width="14" height="12" rx="2"/><path d="M6 2v12"/></svg>Songs
+      </button>
       <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Echo Keys</div>
       <nav class="navigation" aria-label="Piano apps"><a class="page-link" href="/piano-monitor.html">Piano monitor</a></nav>
       <div class="midi">
@@ -128,8 +143,22 @@
       <p>Hear a melody, then play it back one note at a time on your piano or the on-screen keys.</p>
     </div>
     <div class="layout">
+      <aside class="panel" id="sidebar" aria-label="Songs and settings">
+        <h2>Songs</h2>
+        <ul class="songs" id="songs"></ul>
+        <div class="progression" id="progression">
+          <h2>Practice progression</h2>
+          <ol class="levels" id="levels"></ol>
+          <p class="level-progress" id="level-progress"></p>
+        </div>
+        <label class="hint-option"><input type="checkbox" id="hints">Show keys during playback</label>
+        <div class="devices" id="devices" hidden>
+          <label class="field">MIDI input<select id="input"></select></label>
+          <label class="field">MIDI output<select id="output"></select></label>
+        </div>
+      </aside>
       <section class="panel game" aria-label="Melody practice">
-        <div class="keybed">
+        <div class="keybed" id="keybed">
           <div class="range-label"><span>Keyboard guide</span><span id="range-label">C4–G4</span></div>
           <div class="piano" id="piano" role="group" aria-label="Piano keys"></div>
         </div>
@@ -150,16 +179,6 @@
           </div>
         </div>
       </section>
-      <aside class="panel" aria-label="Practice progression">
-        <h2>Practice progression</h2>
-        <ol class="levels" id="levels"></ol>
-        <p class="level-progress" id="level-progress"></p>
-        <label class="hint-option"><input type="checkbox" id="hints">Show keys during playback</label>
-        <div class="devices" id="devices" hidden>
-          <label class="field">MIDI input<select id="input"></select></label>
-          <label class="field">MIDI output<select id="output"></select></label>
-        </div>
-      </aside>
     </div>
   </main>
   <script>
@@ -181,6 +200,12 @@
     const stop = document.querySelector('#stop');
     const piano = document.querySelector('#piano');
     const rangeLabel = document.querySelector('#range-label');
+    const keybed = document.querySelector('#keybed');
+    const sidebar = document.querySelector('#sidebar');
+    const songsToggle = document.querySelector('#songs-toggle');
+    const songList = document.querySelector('#songs');
+    const progression = document.querySelector('#progression');
+    const smallScreen = matchMedia('(max-width: 720px)');
 
     const scale = [60, 62, 64, 65, 67, 69, 71, 72];
     const noteNames = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -192,7 +217,9 @@
       { name: 'Wider leaps', range: 8, length: 4, minLeap: 3, maxLeap: 4 },
     ];
     const phrasesPerStep = 3;
+    const practiceStep = 460;
     const progressKey = 'echo-keys-completed-phrases';
+    const songProgressKey = 'echo-keys-song-progress';
     const isCasio = /casio|privia|px[- ]?s1100|wu[- ]?bt10/i;
     const keys = new Map();
     const held = new Set();
@@ -201,7 +228,11 @@
     let midiAccess;
     let input;
     let output = browserPiano;
+    let songs = [];
+    let song; // Unset during free practice.
+    let songPhrase = 0;
     let phrase = [];
+    let stepTimes = [];
     let phraseExercise;
     let phraseCounted = false;
     let phase = 'idle';
@@ -211,6 +242,7 @@
     let timer;
     let wrongNote;
     let completed = loadProgress();
+    const songProgress = loadSongProgress();
 
     // Stands in for a MIDI output when no piano is connected.
     function createBrowserPiano() {
@@ -288,6 +320,63 @@
       }
     }
 
+    function loadSongProgress() {
+      try {
+        return JSON.parse(localStorage.getItem(songProgressKey)) ?? {};
+      } catch {
+        return {};
+      }
+    }
+
+    // Where a song continues. A finished song starts again.
+    function nextSongPhrase() {
+      const done = songProgress[song.id] ?? 0;
+      return done < song.phrases.length ? done : 0;
+    }
+
+    function songStatus({ id, phrases }) {
+      const done = songProgress[id] ?? 0;
+      if (!done) return '';
+      return done < phrases.length ? `${done} of ${phrases.length}` : 'Done';
+    }
+
+    function renderSongs() {
+      const choices = [undefined, ...songs];
+      if (songList.childElementCount !== choices.length) {
+        songList.replaceChildren(...choices.map(choice => {
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'song';
+          button.append(choice ? choice.title : 'Free practice', document.createElement('span'));
+          button.addEventListener('click', () => selectSong(choice));
+          item.append(button);
+          return item;
+        }));
+      }
+      choices.forEach((choice, index) => {
+        const button = songList.children[index].firstElementChild;
+        if (choice === song) button.setAttribute('aria-current', 'true');
+        else button.removeAttribute('aria-current');
+        button.lastElementChild.textContent = choice ? songStatus(choice) : `Level ${nextExercise().index + 1}`;
+      });
+    }
+
+    function selectSong(next) {
+      if (smallScreen.matches) showSidebar(false);
+      if (next === song) return;
+      stopPlayback();
+      releaseKeys();
+      song = next;
+      renderPiano();
+      endPractice();
+    }
+
+    function showSidebar(show) {
+      sidebar.hidden = !show;
+      songsToggle.setAttribute('aria-expanded', show);
+    }
+
     function nextExercise() {
       const step = Math.floor(completed / phrasesPerStep);
       const index = Math.min(step, levels.length - 1);
@@ -296,6 +385,12 @@
     }
 
     function renderProgress() {
+      renderSongs();
+      progression.hidden = Boolean(song);
+      if (song) {
+        levelLabel.textContent = `Phrase ${songPhrase + 1} of ${song.phrases.length}`;
+        return;
+      }
       const upcoming = nextExercise();
       const exercise = phraseExercise ?? upcoming;
       levelLabel.textContent = `Level ${exercise.index + 1}`;
@@ -330,8 +425,29 @@
       piano.append(key);
     }
 
+    function isBlack(note) {
+      return [1, 3, 6, 8, 10].includes(note % 12);
+    }
+
+    // Shows every white key the song needs, and at least eight.
+    function renderPiano() {
+      const notes = song ? song.phrases.flat().map(([note]) => note) : scale;
+      let low = Math.min(...notes);
+      let high = Math.max(...notes);
+      if (isBlack(low)) low--;
+      if (isBlack(high)) high++;
+      keys.clear();
+      piano.replaceChildren();
+      let whites = 0;
+      for (let note = low; note <= high || whites < 8; note++) {
+        addKey(note, isBlack(note) ? whites : 0);
+        if (!isBlack(note)) whites++;
+      }
+      keybed.style.setProperty('--whites', whites);
+    }
+
     function renderKeyboard() {
-      const allowed = scale.slice(0, (phraseExercise ?? nextExercise()).range);
+      const allowed = song ? [...keys.keys()].filter(note => !isBlack(note)) : scale.slice(0, (phraseExercise ?? nextExercise()).range);
       const active = new Set([...held].map(note => note % 128));
       if (hints.checked && sounding !== undefined) active.add(sounding);
       for (const [note, key] of keys) {
@@ -339,12 +455,12 @@
         key.classList.toggle('lit', active.has(note));
         key.classList.toggle('wrong', active.has(note) && wrongNote === note);
       }
-      rangeLabel.textContent = `C4–${noteName(allowed.at(-1))}`;
+      rangeLabel.textContent = `${noteName(allowed[0])}–${noteName(allowed.at(-1))}`;
     }
 
     function renderSteps() {
-      const count = phrase.length || nextExercise().length;
-      lengthLabel.textContent = `${count}-note phrase`;
+      const count = phrase.length || (song ? song.phrases[songPhrase] : nextExercise()).length;
+      lengthLabel.textContent = song ? song.title : `${count}-note phrase`;
       if (steps.childElementCount !== count) {
         steps.replaceChildren(...Array.from({ length: count }, (_, index) => {
           const step = document.createElement('button');
@@ -394,14 +510,20 @@
       }
     }
 
-    function endPractice(message = '') {
+    function endPractice(message = '', title = '') {
       stopPlayback();
       phrase = [];
       phraseExercise = undefined;
+      if (song) songPhrase = nextSongPhrase();
       matched = 0;
       wrongNote = undefined;
       renderProgress();
-      setPhase('idle', '', message);
+      setPhase('idle', title, message);
+    }
+
+    // The silence that keeps repeated notes apart.
+    function stepGap(index) {
+      return Math.min(145, stepTimes[index] * .32);
     }
 
     function playStep(index, onEnd) {
@@ -421,7 +543,7 @@
         renderSteps();
         renderKeyboard();
         onEnd?.();
-      }, 315);
+      }, stepTimes[index] - stepGap(index));
     }
 
     function previewStep(index) {
@@ -441,7 +563,7 @@
           timer = setTimeout(() => {
             if (index + 1 < phrase.length) playNote(index + 1);
             else setPhase('answer', 'Your turn', 'Play the phrase back on the keyboard.');
-          }, 145);
+          }, stepGap(index));
         });
       }
 
@@ -472,19 +594,52 @@
     }
 
     function startNextPhrase() {
+      if (song) {
+        songPhrase = nextSongPhrase();
+        phrase = song.phrases[songPhrase].map(([note]) => note);
+        stepTimes = song.phrases[songPhrase].map(([, beats]) => beats * 60000 / song.bpm);
+        phraseCounted = false;
+        renderProgress();
+        playPhrase();
+        return;
+      }
       phraseExercise = nextExercise();
       let melody;
       do {
         melody = makePhrase(phraseExercise);
       } while (melody.length === phrase.length && melody.every((note, index) => note === phrase[index]));
       phrase = melody;
+      stepTimes = melody.map(() => practiceStep);
       phraseCounted = false;
       renderProgress();
       playPhrase();
     }
 
+    function completeSongPhrase() {
+      if (!phraseCounted) {
+        phraseCounted = true;
+        songProgress[song.id] = songPhrase + 1;
+        try {
+          localStorage.setItem(songProgressKey, JSON.stringify(songProgress));
+        } catch {
+          // Song progress remains available for this page session.
+        }
+      }
+      if (songPhrase + 1 === song.phrases.length) {
+        endPractice(`You finished ${song.title}.`, 'Song complete');
+        return;
+      }
+      renderProgress();
+      setPhase('complete', 'Phrase complete', 'Get ready for the next phrase.');
+      timer = setTimeout(startNextPhrase, 1500);
+    }
+
     function completePhrase() {
       stopPlayback();
+      if (song) {
+        completeSongPhrase();
+        return;
+      }
       if (!phraseCounted) {
         phraseCounted = true;
         completed++;
@@ -666,16 +821,21 @@
     });
     window.addEventListener('blur', releaseKeys);
 
-    scale.forEach(note => addKey(note));
-    [[61, 1], [63, 2], [66, 4], [68, 5], [70, 6]].forEach(([note, index]) => addKey(note, index));
     for (const { name } of levels) {
       const item = document.createElement('li');
       item.textContent = name;
       levelList.append(item);
     }
+    songsToggle.addEventListener('click', () => showSidebar(sidebar.hidden));
+    showSidebar(!smallScreen.matches);
+    renderPiano();
     renderProgress();
     renderSteps();
     renderKeyboard();
+    fetch('/songs.json').then(response => response.json()).then(list => {
+      songs = list;
+      renderSongs();
+    });
   </script>
 </body>
 </html>

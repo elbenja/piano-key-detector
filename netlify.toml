@@ -1,5 +1,5 @@
 [build]
-  command = "node build-headers.mjs"
+  command = "node build-songs.mjs && node build-headers.mjs"
   publish = "public"
 
 [[redirects]]
