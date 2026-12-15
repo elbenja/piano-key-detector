@@ -67,7 +67,7 @@
       grid-template-columns: minmax(0, 1fr) minmax(290px, 350px);
       align-items: end;
       gap: 28px;
-      margin-bottom: 34px;
+      margin-top: 34px;
     }
 
     h1 {
@@ -283,7 +283,7 @@
       .masthead-inner, main { width: calc(100% - 32px); }
       .masthead-inner { min-height: 56px; }
       main { padding-block: 26px; }
-      .intro { grid-template-columns: 1fr; gap: 18px; margin-bottom: 20px; }
+      .intro { grid-template-columns: 1fr; gap: 18px; margin-top: 20px; }
       .intro p { margin-top: 8px; }
       .panel { padding: 15px 12px 12px; }
       .readout { margin-bottom: 12px; }
@@ -301,26 +301,6 @@
   </header>
 
   <main>
-    <section class="intro" aria-labelledby="title">
-      <div>
-        <h1 id="title">Piano key detector</h1>
-        <p>See the notes you play on the keyboard and grand staff.</p>
-      </div>
-
-      <div class="connection" id="connection">
-        <div class="status" role="status">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span id="status-text">MIDI disconnected</span>
-        </div>
-        <div class="connection-actions">
-          <button class="connect" type="button" id="connect">Connect MIDI</button>
-          <button class="connect secondary" type="button" id="microphone">Use microphone</button>
-        </div>
-        <select class="inputs" id="inputs" aria-label="MIDI input" hidden></select>
-        <p class="hint" id="hint">Connect your piano over USB or Bluetooth MIDI, or play near your microphone.</p>
-      </div>
-    </section>
-
     <section class="panel" aria-labelledby="readout-label">
       <div class="readout">
         <div>
@@ -341,6 +321,26 @@
         <p>C4 is middle C. <span class="scroll-hint">Scroll the chart to see the full range.</span></p>
         <p>Press a key on the chart to preview it.</p>
       </footer>
+    </section>
+
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Piano key detector</h1>
+        <p>See the notes you play on the keyboard and grand staff.</p>
+      </div>
+
+      <div class="connection" id="connection">
+        <div class="status" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">MIDI disconnected</span>
+        </div>
+        <div class="connection-actions">
+          <button class="connect" type="button" id="connect">Connect MIDI</button>
+          <button class="connect secondary" type="button" id="microphone">Use microphone</button>
+        </div>
+        <select class="inputs" id="inputs" aria-label="MIDI input" hidden></select>
+        <p class="hint" id="hint">Connect your piano over USB or Bluetooth MIDI, or play near your microphone.</p>
+      </div>
     </section>
   </main>
 
