@@ -1,0 +1,631 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piano Key Detector</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f2e9;
+      --surface: #fffcf4;
+      --ink: #222722;
+      --muted: #5b6057;
+      --line: #d8d4c7;
+      --accent: #9e412c;
+      --highlight: #bf583d;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    button, select { font: inherit; }
+    button:focus-visible, select:focus-visible, .chart-scroll:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .masthead {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .masthead-inner, main {
+      width: min(100% - 80px, 1420px);
+      margin-inline: auto;
+    }
+
+    .masthead-inner {
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: .015em;
+    }
+
+    .mark {
+      width: 31px;
+      height: 27px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      padding: 5px;
+      border-radius: 5px;
+      background: var(--ink);
+    }
+
+    .mark span { background: var(--surface); border-radius: 1px; }
+    .mark span:nth-child(2) { background: #df927b; }
+    .instrument { margin-left: auto; color: var(--muted); font-weight: 500; }
+
+    main { padding-block: 44px 32px; }
+    .intro {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(290px, 350px);
+      align-items: end;
+      gap: 28px;
+      margin-bottom: 34px;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(40px, 5.45vw, 79px);
+      line-height: 1.04;
+      letter-spacing: -.067em;
+      font-weight: 400;
+    }
+
+    .intro p {
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    .connection {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 9px 13px;
+      padding: 15px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+
+    .status {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: none;
+      background: #a87536;
+    }
+
+    .connection[data-state="connected"] .status-dot { background: #397452; }
+    .connection[data-state="error"] .status-dot { background: var(--accent); }
+
+    .connection .hint {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .connect {
+      border: 0;
+      background: var(--ink);
+      color: var(--surface);
+      border-radius: 6px;
+      padding: 9px 13px;
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .connect:hover { background: #414940; }
+    .connect:disabled { cursor: wait; opacity: .65; }
+
+    .inputs {
+      grid-column: 1 / -1;
+      width: 100%;
+      padding: 6px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .panel {
+      padding: 22px 24px 16px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--surface);
+    }
+
+    .readout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .readout h2 {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .notes {
+      min-height: 39px;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 4px 13px;
+      margin: 6px 0 0;
+      color: var(--accent);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 34px;
+      line-height: 1.15;
+      letter-spacing: -.04em;
+    }
+
+    .notes.is-idle { align-items: center; color: var(--ink); font-size: 26px; }
+    .range { margin: 0; color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .chart-scroll { overflow-x: auto; }
+    .chart { min-width: 950px; }
+    .keyboard {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(52, minmax(0, 1fr));
+      height: clamp(120px, 13.5vw, 188px);
+      isolation: isolate;
+      background: #2d2e2b;
+      border-top: 5px solid #2d2e2b;
+      border-radius: 5px 5px 4px 4px;
+    }
+
+    .key {
+      appearance: none;
+      min-width: 0;
+      display: flex;
+      justify-content: center;
+      align-items: end;
+      padding: 0 0 8px;
+      border: 1px solid #b9b5aa;
+      border-right: 0;
+      border-radius: 0 0 4px 4px;
+      background: linear-gradient(#ede9de 0, #faf7ee 25%, #fffcf5 94%, #e3ded1 95%);
+      color: #5c5b52;
+      touch-action: manipulation;
+      font-size: 10px;
+      font-weight: 650;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .key:first-child { border-left-color: #888579; }
+    .key:last-of-type { border-right: 1px solid #888579; }
+    .key.middle-c { color: var(--accent); }
+    .key:hover { background: #f0e3d7; }
+    .key:focus-visible { z-index: 2; outline-offset: -3px; }
+
+    .key.black {
+      position: absolute;
+      z-index: 1;
+      top: 0;
+      left: var(--position);
+      transform: translateX(-50%);
+      width: calc(100% / 52 * .61);
+      height: 61%;
+      border: 1px solid #252623;
+      border-radius: 0 0 3px 3px;
+      background: linear-gradient(90deg, #292a27, #3d3d38 23%, #353632 78%, #252623 100%);
+      box-shadow: 0 2px 2px #261f1a35;
+    }
+
+    .key.black:hover { background: #514944; }
+    .key.black:focus-visible { z-index: 2; outline-color: #fcbda8; }
+
+    .key.is-playing {
+      border-color: #783420;
+      background: var(--highlight);
+      color: #fff;
+      box-shadow: inset 0 -4px #783420;
+    }
+
+    .staff {
+      display: block;
+      width: 100%;
+      height: 234px;
+    }
+
+    .panel-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .panel-footer p { margin: 0; }
+    .scroll-hint { display: none; }
+
+    @media (max-width: 1050px) {
+      .scroll-hint { display: inline; }
+    }
+
+    @media (max-width: 730px) {
+      .masthead-inner, main { width: calc(100% - 32px); }
+      .masthead-inner { min-height: 56px; }
+      main { padding-block: 26px; }
+      .intro { grid-template-columns: 1fr; gap: 18px; margin-bottom: 20px; }
+      .intro p { margin-top: 8px; }
+      .panel { padding: 15px 12px 12px; }
+      .readout { margin-bottom: 12px; }
+      .notes { font-size: 29px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <span>Piano monitor</span>
+      <span class="instrument">Casio Privia PX-S1100</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Piano key detector</h1>
+        <p>See the notes you play on the keyboard and grand staff.</p>
+      </div>
+
+      <div class="connection" id="connection">
+        <div class="status" role="status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">MIDI disconnected</span>
+        </div>
+        <button class="connect" type="button" id="connect">Connect MIDI</button>
+        <select class="inputs" id="inputs" aria-label="MIDI input" hidden></select>
+        <p class="hint" id="hint">Plug into the piano’s rear USB Type B port, then connect.</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="readout-label">
+      <div class="readout">
+        <div>
+          <h2 id="readout-label">Active notes</h2>
+          <p class="notes is-idle" id="notes" aria-live="polite">Play a note</p>
+        </div>
+        <p class="range">88 keys · A0–C8</p>
+      </div>
+
+      <div class="chart-scroll" id="chart-scroll" role="region" aria-label="Piano chart" tabindex="0">
+        <div class="chart">
+          <div class="keyboard" id="keyboard" role="group" aria-label="88 piano keys"></div>
+          <canvas class="staff" id="staff" aria-hidden="true"></canvas>
+        </div>
+      </div>
+
+      <footer class="panel-footer">
+        <p>C4 is middle C. <span class="scroll-hint">Scroll the chart to see the full range.</span></p>
+        <p>Press a key on the chart to preview it.</p>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    const firstNote = 21;
+    const lastNote = 108;
+    const whiteKeyCount = 52;
+    const pitchNames = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+    const flatNames = { 1: "D♭", 3: "E♭", 6: "G♭", 8: "A♭", 10: "B♭" };
+    const staffDegrees = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
+
+    const keyboard = document.getElementById("keyboard");
+    const chartScroll = document.getElementById("chart-scroll");
+    const canvas = document.getElementById("staff");
+    const ctx = canvas.getContext("2d");
+    const notes = document.getElementById("notes");
+    const connection = document.getElementById("connection");
+    const statusText = document.getElementById("status-text");
+    const hint = document.getElementById("hint");
+    const connectButton = document.getElementById("connect");
+    const inputPicker = document.getElementById("inputs");
+
+    const keys = new Map();
+    const held = new Set();
+    const previews = new Map();
+    let tabStop = 60;
+    let sounding = [];
+    let staffWidth = 0;
+    let midiAccess;
+    let activeInput;
+    let preferredId;
+
+    function buildKeyboard() {
+      let whiteCount = 0;
+      for (let note = firstNote; note <= lastNote; note++) {
+        const pitch = note % 12;
+        const octave = Math.floor(note / 12) - 1;
+        const name = pitchNames[pitch] + octave;
+        const isBlack = pitch in flatNames;
+        const position = (whiteCount + (isBlack ? 0 : 0.5)) / whiteKeyCount;
+        const key = document.createElement("button");
+        key.type = "button";
+        key.className = isBlack ? "key black" : "key";
+        key.dataset.note = note;
+        key.tabIndex = note === tabStop ? 0 : -1;
+        key.title = isBlack ? name + " / " + flatNames[pitch] + octave : name;
+        key.setAttribute("aria-label", note === 60 ? "C4, middle C" : key.title);
+        if (isBlack) {
+          key.style.setProperty("--position", position * 100 + "%");
+        } else {
+          if (pitch === 0 || note === firstNote) key.textContent = name;
+          if (note === 60) key.classList.add("middle-c");
+          whiteCount++;
+        }
+        keys.set(note, { key, name, position, isBlack, degree: octave * 7 + staffDegrees[pitch] });
+        keyboard.append(key);
+      }
+    }
+
+    function drawStaff() {
+      if (!staffWidth) return;
+      const step = 4;
+      const top = 83;
+      const yFor = degree => top + (38 - degree) * step;
+      const line = (x1, y1, x2, y2) => {
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      };
+
+      ctx.clearRect(0, 0, staffWidth, 234);
+      ctx.lineWidth = 1;
+      for (let note = 24; note < lastNote; note += 12) {
+        const x = Math.round(keys.get(note).position * staffWidth) + .5;
+        ctx.strokeStyle = note === 60 ? "#c98c78" : "#e1ddd2";
+        ctx.setLineDash([2, 4]);
+        line(x, 4, x, 223);
+      }
+
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#b8b3a6";
+      for (const staffTop of [38, 26]) {
+        for (let offset = 0; offset <= 8; offset += 2) {
+          const y = Math.round(yFor(staffTop - offset)) + .5;
+          line(0, y, staffWidth, y);
+        }
+      }
+
+      ctx.fillStyle = "#5b5b50";
+      ctx.font = '32px "Apple Symbols", "Segoe UI Symbol", serif';
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText("𝄞", 7, yFor(30));
+      ctx.fillText("𝄢", 7, yFor(18) - 10);
+
+      ctx.fillStyle = "#9e412c";
+      ctx.strokeStyle = "#9e412c";
+      for (const note of sounding) {
+        const { position, degree, isBlack } = keys.get(note);
+        const x = position * staffWidth;
+        const y = yFor(degree);
+        const [low, high] = degree >= 28 ? [30, 38] : [18, 26];
+
+        for (let ledger = low - 2; ledger >= degree; ledger -= 2) {
+          line(x - 6.5, yFor(ledger), x + 6.5, yFor(ledger));
+        }
+        for (let ledger = high + 2; ledger <= degree; ledger += 2) {
+          line(x - 6.5, yFor(ledger), x + 6.5, yFor(ledger));
+        }
+
+        const stemUp = degree < (low + high) / 2;
+        const stemX = x + (stemUp ? 4 : -4);
+        line(stemX, y, stemX, y + (stemUp ? -22 : 22));
+        ctx.beginPath();
+        ctx.ellipse(x, y, 4.9, 3.2, -.31, 0, Math.PI * 2);
+        ctx.fill();
+        if (isBlack) {
+          ctx.font = '13px "Apple Symbols", "Segoe UI Symbol", serif';
+          ctx.fillText("♯", x - 11, y + 4);
+        }
+      }
+    }
+
+    function renderNotes() {
+      const playing = new Set(previews.values());
+      for (const channelNote of held) playing.add(channelNote % 128);
+      sounding = [...playing].sort((a, b) => a - b);
+
+      for (const [note, { key }] of keys) key.classList.toggle("is-playing", playing.has(note));
+      notes.classList.toggle("is-idle", sounding.length === 0);
+      notes.replaceChildren(...sounding.map(note => {
+        const tag = document.createElement("span");
+        tag.textContent = keys.get(note).name;
+        return tag;
+      }));
+      if (!sounding.length) notes.textContent = "Play a note";
+      drawStaff();
+    }
+
+    function onMidiMessage(event) {
+      const [status, note, velocity] = event.data;
+      const command = status & 0xf0;
+      const channel = status & 0x0f;
+      const noteOn = command === 0x90 && velocity > 0;
+      if (command === 0xb0 && (note === 120 || note === 123)) {
+        for (const channelNote of held) {
+          if (Math.floor(channelNote / 128) === channel) held.delete(channelNote);
+        }
+      } else if ((command === 0x80 || command === 0x90) && keys.has(note) && velocity !== undefined) {
+        const channelNote = channel * 128 + note;
+        if (noteOn) held.add(channelNote);
+        else held.delete(channelNote);
+      } else {
+        return;
+      }
+      renderNotes();
+      if (noteOn && chartScroll.scrollWidth > chartScroll.clientWidth) {
+        const x = keys.get(note).position * chartScroll.scrollWidth;
+        const left = chartScroll.scrollLeft;
+        const right = left + chartScroll.clientWidth;
+        if (x < left + 14 || x > right - 14) {
+          chartScroll.scrollLeft = x - chartScroll.clientWidth / 2;
+        }
+      }
+    }
+
+    function showConnection(state, title, instruction) {
+      connection.dataset.state = state;
+      statusText.textContent = title;
+      hint.textContent = instruction;
+    }
+
+    function syncInputs() {
+      const available = [...midiAccess.inputs.values()].filter(input => input.state === "connected");
+      const selected = available.find(input => input.id === preferredId)
+        ?? available.find(input => /casio|px[- ]?s1100/i.test(input.name))
+        ?? available[0];
+
+      if (activeInput !== selected) {
+        if (activeInput) activeInput.onmidimessage = null;
+        activeInput = selected;
+        held.clear();
+        renderNotes();
+        if (activeInput) activeInput.onmidimessage = onMidiMessage;
+      }
+
+      inputPicker.replaceChildren(...available.map(input => new Option(input.name || "MIDI input", input.id)));
+      inputPicker.value = selected?.id ?? "";
+      inputPicker.hidden = available.length < 2;
+      connectButton.hidden = Boolean(selected);
+
+      if (selected) {
+        showConnection("connected", "MIDI connected", selected.name || "MIDI input");
+      } else {
+        showConnection("waiting", "Waiting for piano", "Connect and power on the piano. This list updates automatically.");
+        connectButton.textContent = "Refresh";
+      }
+    }
+
+    connectButton.addEventListener("click", async () => {
+      if (!navigator.requestMIDIAccess) {
+        showConnection("error", "MIDI unavailable", "Open the app in Google Chrome.");
+        return;
+      }
+
+      connectButton.disabled = true;
+      try {
+        if (!midiAccess) {
+          showConnection("waiting", "Requesting MIDI access", "Respond to the MIDI permission prompt in Chrome.");
+          midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+          midiAccess.onstatechange = syncInputs;
+        }
+        syncInputs();
+      } catch (error) {
+        const message = ["NotAllowedError", "SecurityError"].includes(error.name)
+          ? "Allow MIDI access in Chrome’s site settings, then try again."
+          : "Check the piano’s USB cable, then try again.";
+        showConnection("error", "MIDI access unavailable", message);
+      } finally {
+        connectButton.disabled = false;
+      }
+    });
+
+    inputPicker.addEventListener("change", () => {
+      preferredId = inputPicker.value;
+      syncInputs();
+    });
+
+    function moveTabStop(note) {
+      keys.get(tabStop).key.tabIndex = -1;
+      tabStop = note;
+      const { key } = keys.get(note);
+      key.tabIndex = 0;
+      key.focus({ preventScroll: true });
+      key.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    function endPreview(id) {
+      if (previews.delete(id)) renderNotes();
+    }
+
+    keyboard.addEventListener("pointerdown", event => {
+      const key = event.target.closest(".key");
+      if (!key || event.button !== 0) return;
+      event.preventDefault();
+      const note = Number(key.dataset.note);
+      moveTabStop(note);
+      key.setPointerCapture(event.pointerId);
+      previews.set(event.pointerId, note);
+      renderNotes();
+    });
+
+    for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      keyboard.addEventListener(eventName, event => endPreview(event.pointerId));
+    }
+
+    keyboard.addEventListener("keydown", event => {
+      const directions = {
+        ArrowLeft: Math.max(firstNote, tabStop - 1),
+        ArrowRight: Math.min(lastNote, tabStop + 1),
+        Home: firstNote,
+        End: lastNote,
+      };
+      if (event.key in directions) {
+        event.preventDefault();
+        moveTabStop(directions[event.key]);
+      } else if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        previews.set(event.key, Number(event.target.dataset.note));
+        renderNotes();
+      }
+    });
+
+    keyboard.addEventListener("keyup", event => endPreview(event.key));
+    keyboard.addEventListener("focusout", () => {
+      endPreview(" ");
+      endPreview("Enter");
+    });
+
+    buildKeyboard();
+    new ResizeObserver(() => {
+      const pixels = window.devicePixelRatio || 1;
+      staffWidth = canvas.clientWidth;
+      canvas.width = Math.round(staffWidth * pixels);
+      canvas.height = Math.round(canvas.clientHeight * pixels);
+      ctx.setTransform(pixels, 0, 0, pixels, 0, 0);
+      drawStaff();
+    }).observe(canvas);
+
+    if (chartScroll.scrollWidth > chartScroll.clientWidth) {
+      chartScroll.scrollLeft = chartScroll.scrollWidth * keys.get(60).position - chartScroll.clientWidth / 2;
+    }
+  </script>
+</body>
+</html>
