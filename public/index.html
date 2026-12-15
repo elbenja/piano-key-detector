@@ -32,15 +32,15 @@
     }
 
     .masthead-inner, main {
-      width: min(100% - 80px, 1420px);
+      width: min(100% - 32px, 1420px);
       margin-inline: auto;
     }
 
     .masthead-inner {
-      min-height: 66px;
+      min-height: 56px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
       font-size: 13px;
       font-weight: 650;
       letter-spacing: .015em;
@@ -62,8 +62,8 @@
     .mark span:nth-child(2) { background: #df927b; }
     .brand { white-space: nowrap; }
 
-    main { padding-block: 44px 32px; }
-    .intro { margin-top: 34px; }
+    main { padding-block: 16px 14px; }
+    .intro { margin-top: 18px; }
 
     h1 {
       margin: 0;
@@ -75,7 +75,7 @@
     }
 
     .intro p {
-      margin: 14px 0 0;
+      margin: 6px 0 0;
       color: var(--muted);
       font-size: 15px;
       line-height: 1.55;
@@ -89,7 +89,7 @@
       gap: 8px;
       min-width: 0;
       margin-left: auto;
-      padding-block: 8px;
+      padding-block: 4px;
     }
 
     .status:not([hidden]) {
@@ -148,7 +148,7 @@
     }
 
     .panel {
-      padding: 22px 24px 16px;
+      padding: 12px 12px 8px;
       border: 1px solid var(--line);
       border-radius: 15px;
       background: var(--surface);
@@ -159,7 +159,7 @@
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: start;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 10px;
     }
 
     .readout h2 {
@@ -260,7 +260,7 @@
       flex-wrap: wrap;
       justify-content: space-between;
       gap: 6px 16px;
-      padding-top: 12px;
+      padding-top: 8px;
       border-top: 1px solid var(--line);
       color: var(--muted);
       font-size: 12px;
@@ -269,18 +269,21 @@
     .panel-footer p { margin: 0; }
     .scroll-hint { display: none; }
 
-    @media (max-width: 1050px) {
+    @media (max-width: 1366px) {
+      .masthead-inner, main { width: calc(100% - 12px); }
+      .masthead-inner { min-height: 48px; }
+      main { padding-block: 6px 10px; }
+      .intro { margin-top: 12px; }
+      .panel { padding: 6px; }
+      .readout { margin-bottom: 6px; }
+      .panel-footer { padding-top: 6px; }
+    }
+
+    @media (max-width: 975px) {
       .scroll-hint { display: inline; }
     }
 
     @media (max-width: 730px) {
-      .masthead-inner, main { width: calc(100% - 32px); }
-      .masthead-inner { min-height: 56px; }
-      main { padding-block: 26px; }
-      .intro { margin-top: 20px; }
-      .intro p { margin-top: 8px; }
-      .panel { padding: 15px 12px 12px; }
-      .readout { margin-bottom: 12px; }
       .notes { font-size: 29px; }
     }
   </style>
