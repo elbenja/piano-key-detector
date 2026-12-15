@@ -55,11 +55,12 @@
     .stage { padding: 28px; background: radial-gradient(ellipse at 50% 130%, #303e28, transparent 68%); }
     .progress { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
     .progress strong { font-size: 13px; font-weight: 550; color: var(--accent); }
-    .turn { text-align: center; margin: 34px 0 24px; }
-    .turn h2 { font: 400 clamp(29px, 4vw, 46px)/1.12 Georgia, serif; letter-spacing: -.04em; }
+    .turn { text-align: center; }
+    .turn h2 { margin-top: 20px; font: 400 clamp(29px, 4vw, 46px)/1.12 Georgia, serif; letter-spacing: -.04em; }
     .turn p { min-height: 43px; margin: 9px auto 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .turn h2[hidden] + p { min-height: 0; margin-top: 12px; }
     .turn p[data-mistake="true"] { color: var(--error); }
-    .steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 12px; margin: 0 auto 25px; }
+    .steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 12px; margin: 20px auto 25px; }
     .step { width: 28px; height: 9px; border: 1px solid #849276; background: #2a3726; border-radius: 6px; }
     .step.filled { background: var(--accent); border-color: var(--accent); }
     .step.sounding { background: #f3facd; border-color: #f3facd; box-shadow: 0 0 12px #d3ed8f80; }
@@ -70,7 +71,7 @@
     .button.primary:hover:not(:disabled) { background: #e4f6b6; }
     .button.quiet { border-color: transparent; background: transparent; color: var(--muted); }
 
-    .keybed { padding: 12px 22px 18px; border-top: 1px solid var(--line); background: #171d18; }
+    .keybed { padding: 12px 22px 18px; border-bottom: 1px solid var(--line); background: #171d18; }
     .range-label { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; margin-bottom: 11px; }
     .piano { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; height: 118px; }
     .key { display: grid; align-items: end; justify-items: center; padding-bottom: 10px; border-radius: 3px 3px 7px 7px; color: #383d31; background: #b8bdb1; font-size: 12px; font-weight: 650; }
@@ -127,14 +128,18 @@
     </div>
     <div class="layout">
       <section class="panel game" aria-label="Melody practice">
+        <div class="keybed">
+          <div class="range-label"><span>Keyboard guide</span><span id="range-label">C4–G4</span></div>
+          <div class="piano" id="piano" aria-hidden="true"></div>
+        </div>
         <div class="stage">
           <div class="progress">
             <strong id="length">3-note phrase</strong>
             <span id="level">Level 1</span>
           </div>
           <div class="turn" role="status" aria-atomic="true">
-            <h2 id="phase">Connect your piano</h2>
-            <p id="feedback">Plug in your piano, then choose Connect MIDI.</p>
+            <h2 id="phase" hidden></h2>
+            <p id="feedback" hidden></p>
           </div>
           <div class="steps" id="steps" aria-hidden="true"></div>
           <div class="actions">
@@ -142,10 +147,6 @@
             <button class="button" type="button" id="replay" hidden>Replay phrase</button>
             <button class="button quiet" type="button" id="stop" hidden>End practice</button>
           </div>
-        </div>
-        <div class="keybed">
-          <div class="range-label"><span>Keyboard guide</span><span id="range-label">C4–G4</span></div>
-          <div class="piano" id="piano" aria-hidden="true"></div>
         </div>
       </section>
       <aside class="panel" aria-label="Practice progression">
@@ -286,7 +287,9 @@
 
     function setPhase(next, title, detail, mistake = false) {
       phase = next;
+      phaseLabel.hidden = !title;
       if (phaseLabel.textContent !== title) phaseLabel.textContent = title;
+      feedback.hidden = !detail;
       feedback.dataset.mistake = mistake;
       feedback.textContent = detail;
       advance.hidden = next !== 'idle';
@@ -315,19 +318,14 @@
       }
     }
 
-    function endPractice(message) {
+    function endPractice(message = '') {
       stopPlayback();
       phrase = [];
       phraseExercise = undefined;
       matched = 0;
       wrongNote = undefined;
       renderProgress();
-      if (input && output) {
-        const exercise = nextExercise();
-        setPhase('idle', 'Ready to listen?', message || `${exercise.name}. Listen to ${exercise.length} notes, then play them back.`);
-      } else {
-        setPhase('idle', 'Connect your piano', message || 'Plug in your piano, then choose Connect MIDI.');
-      }
+      setPhase('idle', '', message);
     }
 
     function playPhrase() {
