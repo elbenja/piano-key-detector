@@ -61,9 +61,10 @@
     .turn h2[hidden] + p { min-height: 0; margin-top: 12px; }
     .turn p[data-mistake="true"] { color: var(--error); }
     .steps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 12px; margin: 20px auto 25px; }
-    .step { width: 28px; height: 9px; border: 1px solid #849276; background: #2a3726; border-radius: 6px; }
-    .step.filled { background: var(--accent); border-color: var(--accent); }
-    .step.sounding { background: #f3facd; border-color: #f3facd; box-shadow: 0 0 12px #d3ed8f80; }
+    .step { width: 28px; height: 40px; min-height: 0; padding: 0; border: 1px solid #849276; background: #2a3726; border-radius: 14px; }
+    .step:hover:not(:disabled) { border-color: var(--accent); }
+    .step.filled { background: var(--accent); border-color: var(--accent); opacity: 1; }
+    .step.sounding { background: #f3facd; border-color: #f3facd; box-shadow: 0 0 12px #d3ed8f80; opacity: 1; }
     .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
     .button { padding: 9px 17px; border: 1px solid #55634f; border-radius: 8px; color: var(--text); background: #273026; font-size: 14px; font-weight: 600; }
     .button:hover:not(:disabled) { background: #354132; }
@@ -141,7 +142,7 @@
             <h2 id="phase" hidden></h2>
             <p id="feedback" hidden></p>
           </div>
-          <div class="steps" id="steps" aria-hidden="true"></div>
+          <div class="steps" id="steps" role="group" aria-label="Phrase notes"></div>
           <div class="actions">
             <button class="button primary" type="button" id="advance" disabled>Start practice</button>
             <button class="button" type="button" id="replay" hidden>Replay phrase</button>
@@ -273,15 +274,19 @@
       const count = phrase.length || nextExercise().length;
       lengthLabel.textContent = `${count}-note phrase`;
       if (steps.childElementCount !== count) {
-        steps.replaceChildren(...Array.from({ length: count }, () => {
-          const step = document.createElement('span');
+        steps.replaceChildren(...Array.from({ length: count }, (_, index) => {
+          const step = document.createElement('button');
+          step.type = 'button';
           step.className = 'step';
+          step.setAttribute('aria-label', `Play note ${index + 1}`);
+          step.addEventListener('click', () => previewStep(index));
           return step;
         }));
       }
       Array.from(steps.children).forEach((step, index) => {
         step.classList.toggle('filled', index < matched);
         step.classList.toggle('sounding', index === showing);
+        step.disabled = phase !== 'answer';
       });
     }
 
@@ -328,6 +333,32 @@
       setPhase('idle', '', message);
     }
 
+    function playStep(index, onEnd) {
+      const note = phrase[index];
+      try {
+        output.send([0x90, note, 76]);
+        sounding = note;
+      } catch {
+        endPractice('Couldn’t play the phrase. Check the MIDI output and try again.');
+        return;
+      }
+      showing = index;
+      renderSteps();
+      renderKeyboard();
+      timer = setTimeout(() => {
+        stopPlayback();
+        renderSteps();
+        renderKeyboard();
+        onEnd?.();
+      }, 315);
+    }
+
+    function previewStep(index) {
+      stopPlayback();
+      wrongNote = undefined;
+      playStep(index);
+    }
+
     function playPhrase() {
       stopPlayback();
       matched = 0;
@@ -335,26 +366,12 @@
       setPhase('listen', 'Listen', 'Your piano is playing the phrase.');
 
       function playNote(index) {
-        const note = phrase[index];
-        try {
-          output.send([0x90, note, 76]);
-          sounding = note;
-        } catch {
-          endPractice('Couldn’t play the phrase. Check the MIDI output and try again.');
-          return;
-        }
-        showing = index;
-        renderSteps();
-        renderKeyboard();
-        timer = setTimeout(() => {
-          stopPlayback();
-          renderSteps();
-          renderKeyboard();
+        playStep(index, () => {
           timer = setTimeout(() => {
             if (index + 1 < phrase.length) playNote(index + 1);
             else setPhase('answer', 'Your turn', 'Play the phrase back on your piano.');
           }, 145);
-        }, 315);
+        });
       }
 
       playNote(0);
@@ -396,6 +413,7 @@
     }
 
     function completePhrase() {
+      stopPlayback();
       if (!phraseCounted) {
         phraseCounted = true;
         completed++;
