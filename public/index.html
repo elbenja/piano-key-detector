@@ -153,6 +153,9 @@
       font-size: 13px;
     }
 
+    .output-control { color: var(--muted); font-size: 12px; }
+    .output-control .inputs { margin-top: 4px; }
+
     .panel {
       padding: 22px 24px 16px;
       border: 1px solid var(--line);
@@ -319,7 +322,7 @@
 
       <footer class="panel-footer">
         <p>C4 is middle C. <span class="scroll-hint">Scroll the chart to see the full range.</span></p>
-        <p>Press a key on the chart to preview it.</p>
+        <p id="preview-hint">Press a key on the chart to preview it.</p>
       </footer>
     </section>
 
@@ -339,6 +342,10 @@
           <button class="connect secondary" type="button" id="microphone">Use microphone</button>
         </div>
         <select class="inputs" id="inputs" aria-label="MIDI input" hidden></select>
+        <label class="output-control" id="output-control" hidden>
+          Play keys through
+          <select class="inputs" id="outputs"></select>
+        </label>
         <p class="hint" id="hint">Connect your piano over USB or Bluetooth MIDI, or play near your microphone.</p>
       </div>
     </section>
@@ -363,16 +370,22 @@
     const connectButton = document.getElementById("connect");
     const micButton = document.getElementById("microphone");
     const inputPicker = document.getElementById("inputs");
+    const outputControl = document.getElementById("output-control");
+    const outputPicker = document.getElementById("outputs");
+    const previewHint = document.getElementById("preview-hint");
     const inputHint = hint.textContent;
+    const visualPreviewHint = previewHint.textContent;
 
     const keys = new Map();
     const held = new Set();
     const previews = new Map();
+    const outputNotes = new Set();
     let tabStop = 60;
     let sounding = [];
     let staffWidth = 0;
     let midiAccess;
     let activeInput;
+    let activeOutput;
     let preferredId;
     let micCapture;
     let micNote = null;
@@ -525,11 +538,26 @@
       hint.textContent = instruction;
     }
 
-    function syncInputs() {
+    function syncMidiPorts() {
       const available = [...midiAccess.inputs.values()].filter(input => input.state === "connected");
       const selected = available.find(input => input.id === preferredId)
         ?? available.find(input => /casio|px[- ]?s1100/i.test(input.name))
         ?? available[0];
+      const outputs = [...(midiAccess.outputs?.values() ?? [])].filter(output => output.state === "connected");
+      const output = outputs.find(port => port.id === outputPicker.value);
+
+      if (activeOutput?.id !== output?.id) releaseOutputNotes();
+      activeOutput = output;
+      outputPicker.replaceChildren(
+        new Option(outputs.length ? "On-screen preview" : "No MIDI output available", ""),
+        ...outputs.map(port => new Option(port.name || "MIDI output", port.id)),
+      );
+      outputPicker.value = output?.id ?? "";
+      outputPicker.disabled = outputs.length === 0;
+      outputControl.hidden = false;
+      previewHint.textContent = output
+        ? "Press a key on the chart to play it through your MIDI output."
+        : visualPreviewHint;
 
       if (activeInput !== selected) {
         if (activeInput) activeInput.onmidimessage = null;
@@ -543,10 +571,12 @@
       inputPicker.value = selected?.id ?? "";
       inputPicker.hidden = Boolean(micCapture) || available.length < 2;
       if (micCapture) return;
-      connectButton.hidden = Boolean(selected);
+      connectButton.hidden = Boolean(selected) || outputs.length > 0;
 
       if (selected) {
         showConnection("connected", "MIDI connected", selected.name || "MIDI input");
+      } else if (outputs.length) {
+        showConnection("connected", "MIDI connected", "Select a MIDI output to play the on-screen keys.");
       } else {
         showConnection("waiting", "Waiting for piano", "Connect and power on the piano. This list updates automatically.");
         connectButton.textContent = "Refresh";
@@ -556,9 +586,9 @@
     connectButton.addEventListener("click", async () => {
       if (!navigator.requestMIDIAccess) {
         if (micCapture) {
-          hint.textContent = "Microphone is listening. For MIDI, open the app in desktop Chrome.";
+          hint.textContent = "Microphone is listening. For MIDI, open the app in desktop Chrome or MIDIWeb Browser.";
         } else {
-          showConnection("error", "MIDI unavailable", "Use your microphone here, or open the app in desktop Chrome for MIDI.");
+          showConnection("error", "MIDI unavailable", "Open the app in desktop Chrome or MIDIWeb Browser for MIDI.");
         }
         return;
       }
@@ -568,14 +598,14 @@
       micButton.disabled = true;
       try {
         if (!midiAccess) {
-          showConnection("waiting", "Requesting MIDI access", "Respond to the MIDI permission prompt in Chrome.");
+          showConnection("waiting", "Requesting MIDI access", "Respond to the MIDI permission prompt in your browser.");
           midiAccess = await navigator.requestMIDIAccess({ sysex: false });
-          midiAccess.onstatechange = syncInputs;
+          midiAccess.onstatechange = syncMidiPorts;
         }
-        syncInputs();
+        syncMidiPorts();
       } catch (error) {
         const message = ["NotAllowedError", "SecurityError"].includes(error.name)
-          ? "Allow MIDI access in Chrome’s site settings, then try again."
+          ? "Allow MIDI access in your browser, then try again."
           : "Check the piano’s MIDI connection, then try again.";
         showConnection("error", "MIDI access unavailable", message);
       } finally {
@@ -586,8 +616,10 @@
 
     inputPicker.addEventListener("change", () => {
       preferredId = inputPicker.value;
-      syncInputs();
+      syncMidiPorts();
     });
+
+    outputPicker.addEventListener("change", syncMidiPorts);
 
     function detectMicNote(samples, sampleRate, difference) {
       const maxLag = difference.length - 1;
@@ -662,7 +694,7 @@
       stream?.getTracks().forEach(track => track.stop());
       context.close().catch(() => {});
       micButton.textContent = "Use microphone";
-      if (midiAccess) syncInputs();
+      if (midiAccess) syncMidiPorts();
       else showConnection("waiting", "MIDI disconnected", inputHint);
       renderNotes();
     }
@@ -740,9 +772,52 @@
       key.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
 
-    function endPreview(id) {
-      if (previews.delete(id)) renderNotes();
+    function sendPreviewNote(status, note, velocity) {
+      try {
+        activeOutput.send([status, note, velocity]);
+        return true;
+      } catch {
+        hint.textContent = "Couldn’t play through the MIDI output. Check the connection and try again.";
+        return false;
+      }
     }
+
+    function releaseOutputNotes() {
+      for (const note of outputNotes) sendPreviewNote(0x80, note, 0);
+      outputNotes.clear();
+    }
+
+    function startPreview(id, note) {
+      if (previews.has(id)) return;
+      previews.set(id, note);
+      if (activeOutput && !outputNotes.has(note) && sendPreviewNote(0x90, note, 88)) {
+        outputNotes.add(note);
+      }
+      renderNotes();
+    }
+
+    function endPreview(id) {
+      const note = previews.get(id);
+      if (!previews.delete(id)) return;
+      if (outputNotes.has(note) && ![...previews.values()].includes(note)) {
+        sendPreviewNote(0x80, note, 0);
+        outputNotes.delete(note);
+      }
+      renderNotes();
+    }
+
+    function endPreviews() {
+      if (!previews.size) return;
+      releaseOutputNotes();
+      previews.clear();
+      renderNotes();
+    }
+
+    window.addEventListener("blur", endPreviews);
+    window.addEventListener("pagehide", endPreviews);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) endPreviews();
+    });
 
     keyboard.addEventListener("pointerdown", event => {
       const key = event.target.closest(".key");
@@ -751,8 +826,7 @@
       const note = Number(key.dataset.note);
       moveTabStop(note);
       key.setPointerCapture(event.pointerId);
-      previews.set(event.pointerId, note);
-      renderNotes();
+      startPreview(event.pointerId, note);
     });
 
     for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -771,8 +845,7 @@
         moveTabStop(directions[event.key]);
       } else if (event.key === " " || event.key === "Enter") {
         event.preventDefault();
-        previews.set(event.key, Number(event.target.dataset.note));
-        renderNotes();
+        startPreview(event.key, Number(event.target.dataset.note));
       }
     });
 
