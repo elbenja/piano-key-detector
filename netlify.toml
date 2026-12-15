@@ -1,3 +1,8 @@
 [build]
   command = "node build-headers.mjs"
   publish = "public"
+
+[[redirects]]
+  from = "/echo-keys.html"
+  to = "/"
+  status = 301

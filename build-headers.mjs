@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const pages = ["public/index.html", "public/echo-keys.html"];
+const pages = ["public/index.html", "public/piano-monitor.html"];
 const hashes = pages.map(path => {
   const page = readFileSync(path, "utf8").replace(/\r\n?/g, "\n");
   const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];

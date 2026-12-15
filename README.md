@@ -1,6 +1,6 @@
 # Piano Key Detector
 
-[Open Piano Key Detector](https://privia-key-detector.netlify.app/)
+[Open Piano Monitor](https://privia-key-detector.netlify.app/piano-monitor.html) or [practice by ear with Echo Keys](https://privia-key-detector.netlify.app/).
 
 A browser app for the Casio Privia PX-S1100 and other USB MIDI keyboards. Play any of the 88 keys (A0–C8) to see it highlighted on the piano and on the grand staff. Chords display all held notes.
 
