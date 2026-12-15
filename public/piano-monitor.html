@@ -326,7 +326,7 @@
 
       <footer class="panel-footer">
         <p>C4 is middle C. <span class="scroll-hint">Scroll the chart to see the full range.</span></p>
-        <p id="preview-hint">Press a key on the chart to preview it.</p>
+        <p id="preview-hint">Press a key on the chart to hear it in your browser.</p>
       </footer>
     </section>
 
@@ -362,13 +362,81 @@
     const held = new Set();
     const previews = new Map();
     const outputNotes = new Set();
+    const browserPiano = createBrowserPiano();
     let tabStop = 60;
     let sounding = [];
     let staffWidth = 0;
     let midiAccess;
     let activeInput;
-    let activeOutput;
+    let activeOutput = browserPiano;
     let preferredId;
+
+    // Stands in for a MIDI output when no piano is connected.
+    function createBrowserPiano() {
+      const voices = new Map();
+      let context;
+      let master;
+
+      function resume() {
+        if (context && context.state !== "running") context.resume();
+      }
+
+      function release(note) {
+        const voice = voices.get(note);
+        if (!voice) return;
+        voices.delete(note);
+        const end = Math.max(context.currentTime, voice.start + .12);
+        voice.gain.gain.setTargetAtTime(0, end, .07);
+        for (const string of voice.strings) string.stop(end + .6);
+      }
+
+      function strike(note, velocity) {
+        if (!context) {
+          context = new AudioContext();
+          master = context.createDynamicsCompressor();
+          master.connect(context.destination);
+        }
+        resume();
+        release(note);
+
+        const start = context.currentTime;
+        const frequency = 440 * 2 ** ((note - 69) / 12);
+        const duration = 5 * 2 ** ((60 - note) / 24);
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(.25 * velocity / 127, start + .004);
+        gain.connect(master);
+
+        // Upper partials are slightly sharp and fade sooner, as on real strings.
+        const strings = [];
+        for (let partial = 1; partial <= 12; partial++) {
+          const pitch = frequency * partial * Math.sqrt(1 + .0004 * partial ** 2);
+          if (pitch > 12000) break;
+          const fade = duration / (1 + .4 * (partial - 1));
+          const string = context.createOscillator();
+          const level = context.createGain();
+          string.frequency.value = pitch;
+          level.gain.setValueAtTime(partial ** -(.8 + note / 100), start);
+          level.gain.exponentialRampToValueAtTime(.0001, start + fade);
+          string.connect(level).connect(gain);
+          string.start(start);
+          string.stop(start + fade);
+          strings.push(string);
+        }
+        voices.set(note, { gain, strings, start });
+      }
+
+      // Touch browsers only allow audio to start once the finger lifts.
+      document.addEventListener("pointerup", resume);
+
+      return {
+        state: "connected",
+        send([status, note, velocity]) {
+          if (status === 0x90) strike(note, velocity);
+          else release(note);
+        },
+      };
+    }
 
     function buildKeyboard() {
       let whiteCount = 0;
@@ -554,10 +622,10 @@
         ?? devices.find(item => item.input && item.output)
         ?? devices[0];
       const input = device?.input;
-      const output = device?.output;
-      if (activeOutput?.id !== output?.id) releaseOutputNotes();
+      const output = device?.output ?? browserPiano;
+      if (activeOutput !== output) releaseOutputNotes();
       activeOutput = output;
-      previewHint.textContent = output
+      previewHint.textContent = device?.output
         ? "Press a key on the chart to play it through your piano."
         : visualPreviewHint;
 
@@ -638,7 +706,7 @@
     function startPreview(id, note) {
       if (previews.has(id)) return;
       previews.set(id, note);
-      if (activeOutput && !outputNotes.has(note) && sendPreviewNote(0x90, note, 88)) {
+      if (!outputNotes.has(note) && sendPreviewNote(0x90, note, 88)) {
         outputNotes.add(note);
       }
       renderNotes();

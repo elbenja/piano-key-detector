@@ -75,7 +75,7 @@
     .keybed { padding: 12px 22px 18px; border-bottom: 1px solid var(--line); background: #171d18; }
     .range-label { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; margin-bottom: 11px; }
     .piano { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; height: 118px; }
-    .key { display: grid; align-items: end; justify-items: center; padding-bottom: 10px; border-radius: 3px 3px 7px 7px; color: #383d31; background: #b8bdb1; font-size: 12px; font-weight: 650; }
+    .key { display: grid; align-items: end; justify-items: center; padding: 0 0 10px; border: 0; border-radius: 3px 3px 7px 7px; color: #383d31; background: #b8bdb1; font-size: 12px; font-weight: 650; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
     .key.in-range { background: #f4f0df; }
     .black { position: absolute; top: 0; left: calc(var(--position) * 12.5%); translate: -50% 0; width: 7.4%; height: 60%; border-radius: 0 0 5px 5px; background: #252d25; border: 2px solid #171d18; border-top: 0; box-shadow: 0 3px 0 #111612; }
     .key.lit { background: var(--accent); color: #202a16; }
@@ -117,7 +117,7 @@
       <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Echo Keys</div>
       <nav class="navigation" aria-label="Piano apps"><a class="page-link" href="/piano-monitor.html">Piano monitor</a></nav>
       <div class="midi">
-        <span id="midi-status" role="status">MIDI disconnected</span>
+        <span id="midi-status" role="status">Browser piano</span>
         <button class="button" id="connect" type="button">Connect MIDI</button>
       </div>
     </div>
@@ -125,13 +125,13 @@
   <main class="shell">
     <div class="intro">
       <h1>Play it by ear.</h1>
-      <p>Hear a melody on your piano, then play it back one note at a time.</p>
+      <p>Hear a melody, then play it back one note at a time on your piano or the on-screen keys.</p>
     </div>
     <div class="layout">
       <section class="panel game" aria-label="Melody practice">
         <div class="keybed">
           <div class="range-label"><span>Keyboard guide</span><span id="range-label">C4–G4</span></div>
-          <div class="piano" id="piano" aria-hidden="true"></div>
+          <div class="piano" id="piano" role="group" aria-label="Piano keys"></div>
         </div>
         <div class="stage">
           <div class="progress">
@@ -144,7 +144,7 @@
           </div>
           <div class="steps" id="steps" role="group" aria-label="Phrase notes"></div>
           <div class="actions">
-            <button class="button primary" type="button" id="advance" disabled>Start practice</button>
+            <button class="button primary" type="button" id="advance">Start practice</button>
             <button class="button" type="button" id="replay" hidden>Replay phrase</button>
             <button class="button quiet" type="button" id="stop" hidden>End practice</button>
           </div>
@@ -196,9 +196,11 @@
     const isCasio = /casio|privia|px[- ]?s1100|wu[- ]?bt10/i;
     const keys = new Map();
     const held = new Set();
+    const pressed = new Map();
+    const browserPiano = createBrowserPiano();
     let midiAccess;
     let input;
-    let output;
+    let output = browserPiano;
     let phrase = [];
     let phraseExercise;
     let phraseCounted = false;
@@ -209,6 +211,73 @@
     let timer;
     let wrongNote;
     let completed = loadProgress();
+
+    // Stands in for a MIDI output when no piano is connected.
+    function createBrowserPiano() {
+      const voices = new Map();
+      let context;
+      let master;
+
+      function resume() {
+        if (context && context.state !== 'running') context.resume();
+      }
+
+      function release(note) {
+        const voice = voices.get(note);
+        if (!voice) return;
+        voices.delete(note);
+        const end = Math.max(context.currentTime, voice.start + .12);
+        voice.gain.gain.setTargetAtTime(0, end, .07);
+        for (const string of voice.strings) string.stop(end + .6);
+      }
+
+      function strike(note, velocity) {
+        if (!context) {
+          context = new AudioContext();
+          master = context.createDynamicsCompressor();
+          master.connect(context.destination);
+        }
+        resume();
+        release(note);
+
+        const start = context.currentTime;
+        const frequency = 440 * 2 ** ((note - 69) / 12);
+        const duration = 5 * 2 ** ((60 - note) / 24);
+        const gain = context.createGain();
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(.25 * velocity / 127, start + .004);
+        gain.connect(master);
+
+        // Upper partials are slightly sharp and fade sooner, as on real strings.
+        const strings = [];
+        for (let partial = 1; partial <= 12; partial++) {
+          const pitch = frequency * partial * Math.sqrt(1 + .0004 * partial ** 2);
+          if (pitch > 12000) break;
+          const fade = duration / (1 + .4 * (partial - 1));
+          const string = context.createOscillator();
+          const level = context.createGain();
+          string.frequency.value = pitch;
+          level.gain.setValueAtTime(partial ** -(.8 + note / 100), start);
+          level.gain.exponentialRampToValueAtTime(.0001, start + fade);
+          string.connect(level).connect(gain);
+          string.start(start);
+          string.stop(start + fade);
+          strings.push(string);
+        }
+        voices.set(note, { gain, strings, start });
+      }
+
+      // Touch browsers only allow audio to start once the finger lifts.
+      document.addEventListener('pointerup', resume);
+
+      return {
+        state: 'connected',
+        send([status, note, velocity]) {
+          if (status === 0x90) strike(note, velocity);
+          else release(note);
+        },
+      };
+    }
 
     function loadProgress() {
       try {
@@ -246,8 +315,11 @@
     }
 
     function addKey(note, blackPosition) {
-      const key = document.createElement('span');
+      const key = document.createElement('button');
+      key.type = 'button';
       key.className = 'key';
+      key.dataset.note = note;
+      key.setAttribute('aria-label', noteName(note));
       if (blackPosition) {
         key.classList.add('black');
         key.style.setProperty('--position', blackPosition);
@@ -298,7 +370,6 @@
       feedback.dataset.mistake = mistake;
       feedback.textContent = detail;
       advance.hidden = next !== 'idle';
-      advance.disabled = !input || !output;
       replay.hidden = next === 'idle';
       replay.disabled = next === 'listen';
       stop.hidden = next === 'idle';
@@ -363,13 +434,13 @@
       stopPlayback();
       matched = 0;
       wrongNote = undefined;
-      setPhase('listen', 'Listen', 'Your piano is playing the phrase.');
+      setPhase('listen', 'Listen', 'The piano is playing the phrase.');
 
       function playNote(index) {
         playStep(index, () => {
           timer = setTimeout(() => {
             if (index + 1 < phrase.length) playNote(index + 1);
-            else setPhase('answer', 'Your turn', 'Play the phrase back on your piano.');
+            else setPhase('answer', 'Your turn', 'Play the phrase back on the keyboard.');
           }, 145);
         });
       }
@@ -474,13 +545,39 @@
       renderKeyboard();
     }
 
+    function pressKey(id, note) {
+      if (pressed.has(id)) return;
+      pressed.set(id, note);
+      try {
+        output.send([0x90, note, 88]);
+      } catch {
+        // The port may have disconnected before its state-change event arrived.
+      }
+      onMidiMessage({ data: [0x90, note, 88] });
+    }
+
+    function releaseKey(id) {
+      const note = pressed.get(id);
+      if (!pressed.delete(id)) return;
+      try {
+        output.send([0x80, note, 0]);
+      } catch {
+        // The port may have disconnected before its state-change event arrived.
+      }
+      onMidiMessage({ data: [0x80, note, 0] });
+    }
+
+    function releaseKeys() {
+      for (const id of [...pressed.keys()]) releaseKey(id);
+    }
+
     function portName(port) {
       return (port.name || '').trim().replace(/[\s:-]+(?:input|output|in|out)$/i, '').toLowerCase();
     }
 
-    function fillPicker(picker, ports, selected) {
+    function fillPicker(picker, ports, selected, fallback) {
       picker.replaceChildren(...ports.map(port => new Option(port.name || 'Unnamed MIDI port', port.id)));
-      if (!ports.length) picker.add(new Option('No port available', ''));
+      if (!ports.length) picker.add(new Option(fallback, ''));
       picker.value = selected?.id || '';
       picker.disabled = ports.length < 2;
     }
@@ -493,23 +590,25 @@
       const nextOutput = destinations.find(port => port.id === outputPicker.value)
         || destinations.find(port => portName(port) && nextInput && portName(port) === portName(nextInput))
         || destinations.find(port => isCasio.test(port.name)) || destinations[0];
+      const sound = nextOutput ?? browserPiano;
 
-      fillPicker(inputPicker, sources, nextInput);
-      fillPicker(outputPicker, destinations, nextOutput);
+      fillPicker(inputPicker, sources, nextInput, 'On-screen keys');
+      fillPicker(outputPicker, destinations, nextOutput, 'Browser piano');
       devices.hidden = !sources.length && !destinations.length;
-      const ready = Boolean(nextInput && nextOutput);
-      midiStatus.textContent = ready ? 'MIDI connected' : 'Waiting for piano';
-      midiStatus.dataset.connected = ready;
+      const connected = Boolean(nextInput || nextOutput);
+      midiStatus.textContent = connected ? 'MIDI connected' : 'Browser piano';
+      midiStatus.dataset.connected = connected;
       connect.textContent = 'Refresh MIDI';
 
-      if (nextInput !== input || nextOutput !== output || phase === 'idle') {
+      if (nextInput !== input || sound !== output || phase === 'idle') {
         stopPlayback();
+        releaseKeys();
         if (input) input.onmidimessage = null;
         input = nextInput;
-        output = nextOutput;
+        output = sound;
         held.clear();
         if (input) input.onmidimessage = onMidiMessage;
-        endPractice(ready ? undefined : 'Connect a piano with MIDI input and output. USB MIDI works for both.');
+        endPractice(connected ? undefined : 'No MIDI piano found. You can play with the browser piano.');
       }
     }
 
@@ -545,6 +644,27 @@
     window.addEventListener('pagehide', () => {
       if (phase !== 'idle') endPractice();
     });
+
+    piano.addEventListener('pointerdown', event => {
+      const key = event.target.closest('.key');
+      if (!key || event.button !== 0) return;
+      key.setPointerCapture(event.pointerId);
+      pressKey(event.pointerId, Number(key.dataset.note));
+    });
+    for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      piano.addEventListener(eventName, event => releaseKey(event.pointerId));
+    }
+    piano.addEventListener('keydown', event => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      pressKey(event.key, Number(event.target.dataset.note));
+    });
+    piano.addEventListener('keyup', event => releaseKey(event.key));
+    piano.addEventListener('focusout', () => {
+      releaseKey(' ');
+      releaseKey('Enter');
+    });
+    window.addEventListener('blur', releaseKeys);
 
     scale.forEach(note => addKey(note));
     [[61, 1], [63, 2], [66, 4], [68, 5], [70, 6]].forEach(([note, index]) => addKey(note, index));
