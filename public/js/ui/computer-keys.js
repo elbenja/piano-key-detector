@@ -11,11 +11,29 @@ export function letterFor(black, whitesBefore) {
 
 export function playFromComputerKeys(piano) {
   document.addEventListener('keydown', event => {
-    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('select, input')) return;
+    if (event.repeat || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('select, input')) return;
     const white = WHITE_CODES.indexOf(event.code);
     const black = BLACK_CODES.indexOf(event.code);
     const note = white >= 0 ? piano.noteAt(white, false) : black > 0 ? piano.noteAt(black, true) : undefined;
     if (note !== undefined) piano.press(event.code, note);
   });
   document.addEventListener('keyup', event => piano.release(event.code));
+}
+
+// Runs shortcuts: [{ code, shift, run }].
+export function runFromComputerKeys(shortcuts) {
+  let movedByKeys = false; // Whether the keyboard, not the pointer, last moved the focus.
+  document.addEventListener('pointerdown', () => { movedByKeys = false; });
+  document.addEventListener('keydown', event => {
+    if (['Tab', 'ArrowUp', 'ArrowDown'].includes(event.key)) movedByKeys = true;
+    // The focused piano key or picker comes first.
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.target.closest?.('select, input')) return;
+    // Space presses a button that was reached with Tab, but not one that was only clicked.
+    if (event.code === 'Space' && movedByKeys && event.target.closest?.('button, summary')) return;
+    const shortcut = shortcuts.find(({ code, shift = false }) => code === event.code && shift === event.shiftKey);
+    if (!shortcut) return;
+    event.preventDefault();
+    if (!movedByKeys) event.target.blur?.(); // Or the clicked button gets a focus ring.
+    if (!event.repeat) shortcut.run();
+  });
 }

@@ -28,15 +28,6 @@
 .hints[aria-pressed="true"] { color: var(--accent-mark); }
 .hints[aria-pressed="true"] .slash { stroke-dashoffset: 26; opacity: 0; }
 
-.shortcuts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--muted); font-size: 13px; }
-.shortcuts ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.shortcuts li { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); transition: background .24s, opacity .24s; }
-.shortcuts li.is-unavailable { opacity: .45; }
-.shortcuts li.is-lit { background: var(--accent-soft); transition-duration: 0s; }
-.shortcuts rect { fill: var(--key-white); stroke: var(--line-strong); }
-.shortcuts .is-black { fill: var(--key-black); stroke: none; }
-.shortcuts [data-target] { fill: var(--accent); stroke: var(--accent-mark); }
-
 .answer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; min-height: 48px; }
 .answer p { flex: 1 1 260px; color: var(--muted); }
 .actions { display: flex; gap: 8px; }
@@ -47,6 +38,26 @@
 .dot:hover:enabled::before { border-color: var(--ink); }
 .dot.is-matched::before { border-color: var(--accent-mark); background: var(--accent-mark); }
 .dot.is-sounding::before { border-color: var(--ink); background: var(--ink); }
+
+.shortcuts { position: relative; color: var(--muted); font-size: 13px; }
+.shortcuts summary { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 16px 0 12px; border: 1px solid var(--line-strong); border-radius: 18px; background: color-mix(in srgb, var(--surface) 55%, transparent); cursor: pointer; list-style: none; transition: background .16s, color .16s; }
+.shortcuts summary::-webkit-details-marker { display: none; }
+.shortcuts summary:hover, .shortcuts[open] summary { background: var(--surface); color: var(--ink); }
+.shortcuts summary svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.shortcuts ul { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50%; width: max-content; min-width: 250px; margin: 0; padding: 8px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-menu); color: var(--ink); list-style: none; }
+.shortcuts li { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.shortcuts .caps { display: flex; gap: 4px; margin-left: auto; padding-left: 24px; }
+.shortcuts kbd { min-width: 24px; padding: 2px 7px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; color: var(--muted); font: inherit; font-size: 12px; text-align: center; }
+.shortcuts li svg { display: none; }
+.shortcuts.has-piano li svg { display: block; }
+.shortcuts li rect { fill: var(--key-white); stroke: var(--line-strong); }
+.shortcuts li .is-black { fill: var(--key-black); stroke: none; }
+.shortcuts li [data-target] { fill: var(--accent); stroke: var(--accent-mark); }
+/* A tablet has no computer keys, so it always shows the piano keys. */
+@media (hover: none) {
+  .shortcuts .caps { display: none; }
+  .shortcuts li svg { display: block; margin-left: auto; }
+}
 
 @media (max-width: 640px) {
   .practice { gap: 28px; padding-bottom: 32px; }
