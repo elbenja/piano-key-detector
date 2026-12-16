@@ -2,7 +2,7 @@
 // `onPlay(note, velocity, source)` reports each note, where the source is
 // 'prompt' for notes the app plays and 'key' for on-screen keys.
 export class Instrument {
-  constructor(output, onPlay = () => {}) {
+  constructor(output, onPlay) {
     this.output = output;
     this.onPlay = onPlay;
   }

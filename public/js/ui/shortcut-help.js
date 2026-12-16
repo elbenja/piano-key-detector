@@ -13,7 +13,7 @@ const draw = target => `
   </svg>`;
 
 const ICON = `
-  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+  <svg class="icon" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
     <rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9.5h.01M10 9.5h.01M14 9.5h.01M18 9.5h.01M6 14.5h.01M18 14.5h.01M9.5 14.5h5"/>
   </svg>`;
 
@@ -27,7 +27,7 @@ export class ShortcutHelp {
     this.#root = root;
     root.classList.add('shortcuts');
     root.hidden = false;
-    root.innerHTML = `<summary>${ICON}Shortcuts</summary><ul></ul>`;
+    root.innerHTML = `<summary>${ICON}Shortcuts</summary><ul class="popover"></ul>`;
     root.querySelector('ul').innerHTML = shortcuts.map(({ label, note, caps }) => `
       <li>${label}<span class="caps">${caps.map(cap => `<kbd>${cap}</kbd>`).join('')}</span>${draw(note)}</li>`).join('');
 
