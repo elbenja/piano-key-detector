@@ -7,13 +7,13 @@ import { HeldNotes } from '../io/held-notes.js';
 import { Instrument } from '../io/instrument.js';
 import { MidiConnection } from '../io/midi-connection.js';
 import { Backdrop } from '../ui/backdrop.js';
-import { letterFor, playFromComputerKeys } from '../ui/computer-keys.js';
+import { letterFor, playFromComputerKeys, runFromComputerKeys } from '../ui/computer-keys.js';
 import { Menu } from '../ui/menu.js';
 import { MidiControls } from '../ui/midi-controls.js';
 import { printIn } from '../ui/motion.js';
 import { PhraseDots } from '../ui/phrase-dots.js';
 import { PianoKeys } from '../ui/piano-keys.js';
-import { ShortcutHints } from '../ui/shortcut-hints.js';
+import { ShortcutHelp } from '../ui/shortcut-help.js';
 
 const KEY_VELOCITY = 88;
 const find = id => document.getElementById(id);
@@ -70,16 +70,17 @@ const stepMenu = new Menu(find('step-menu'), {
   },
 });
 
-// The lowest keys of a real piano work as controls, so nobody has to reach for the screen.
-const PLAY_KEY = LOWEST_KEY;
-const SHOW_KEY = LOWEST_KEY + 1;
-const BACK_KEY = LOWEST_KEY + 2;
+// Each runs from one of the lowest keys of a real piano, so nobody has to
+// reach for the screen, and from the computer keyboard.
 const shortcuts = [
-  { note: PLAY_KEY, label: 'Play melody', run: () => (session.phase === 'idle' ? session.start() : session.replay()) },
-  { note: SHOW_KEY, label: 'Show keys', run: showKeys },
-  { note: BACK_KEY, label: 'Previous melody', run: () => session.goBack() },
+  {
+    label: 'Play again', note: LOWEST_KEY, code: 'Space', caps: ['Space'],
+    run: () => (session.phase === 'idle' ? session.start() : session.replay()),
+  },
+  { label: 'See notes', note: LOWEST_KEY + 1, code: 'KeyH', shift: true, caps: ['Shift', 'H'], run: showKeys },
+  { label: 'Previous melody', note: LOWEST_KEY + 2, code: 'ArrowLeft', caps: ['←'], run: () => session.goBack() },
 ];
-const shortcutHints = new ShortcutHints(find('shortcuts'), shortcuts);
+const shortcutHelp = new ShortcutHelp(find('shortcuts'), shortcuts);
 
 const connection = new MidiConnection({
   onMessage(data) {
@@ -168,11 +169,7 @@ function render() {
   if (hintsShown() && session.sounding !== undefined) lit.add(session.sounding);
   piano.render({ lit, wrong: session.wrongNote, inUse: session.notesInUse });
   dots.render(session);
-  shortcutHints.render({
-    connected: Boolean(connection.input),
-    held: held.notes,
-    unavailable: new Set(session.canGoBack ? [] : [BACK_KEY]),
-  });
+  shortcutHelp.render({ connected: Boolean(connection.input) });
 
   start.hidden = phase !== 'idle';
   replay.hidden = phase === 'idle';
@@ -192,6 +189,7 @@ window.addEventListener('pagehide', () => {
   if (session.phase !== 'idle') session.end();
 });
 playFromComputerKeys(piano);
+runFromComputerKeys(shortcuts);
 render();
 
 songs = await fetch('/songs.json').then(response => response.json());
