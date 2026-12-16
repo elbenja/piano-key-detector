@@ -1,0 +1,32 @@
+/* Every color, font and radius in the app. Change the look here. */
+:root {
+  --ground: #f4f5f7;
+  --surface: #fff;
+  --surface-hover: #f3f5f8;
+  --ink: #14181d;
+  --muted: #5d6671;
+  --line: #dfe3e8;
+  --line-strong: #b4bbc4;
+
+  --accent: #ff8a52; /* Fills that carry text. */
+  --accent-hover: #ff9d6e;
+  --accent-mark: #e04e0f; /* Small marks on white, where the fill is too pale to see. */
+  --accent-soft: #fff0e8;
+  --on-accent: #14181d; /* White on this orange is too faint to read. */
+  --mistake: #5b3fd0;
+  --on-mistake: #fff;
+
+  --key-white: #fff;
+  --key-unused: #eff1f4;
+  --key-black: #14181d;
+
+  --font: Geist, system-ui, sans-serif;
+  --font-display: Doto, ui-monospace, monospace; /* Big titles only. */
+
+  --radius-small: 8px;
+  --radius: 10px;
+  --radius-large: 20px;
+  --shadow-card: 0 1px 2px rgb(28 40 56 / .05), 0 24px 60px rgb(28 40 56 / .16);
+  --shadow-menu: 0 16px 40px rgb(28 40 56 / .16);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}

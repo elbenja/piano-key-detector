@@ -1,0 +1,50 @@
+.practice { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 36px; padding: 16px 16px 72px; }
+.display.is-mistake { color: var(--mistake); }
+
+.game { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 940px; }
+.game .piano { --gap: 4px; --black-width: 66%; --travel: 3px; --key-radius: 10px; height: 264px; }
+.choices { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.menu { position: relative; flex: 1 1 240px; min-width: 0; }
+.menu-button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); text-align: left; white-space: nowrap; transition: background .16s; }
+.menu-button:hover { background: var(--surface-hover); }
+.menu-label, .menu-note { color: var(--muted); }
+.menu-value { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.menu-note { font-size: 13px; font-variant-numeric: tabular-nums; }
+.menu-button svg { flex: none; fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: rotate .18s var(--ease); }
+.menu-button[aria-expanded="true"] svg { rotate: 180deg; }
+.menu-list { position: absolute; z-index: 2; inset: 50px 0 auto; max-height: min(480px, 60vh); overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-menu); }
+.menu-list button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-small); background: transparent; text-align: left; }
+.menu-list button:hover:enabled { background: var(--surface-hover); }
+.menu-list button:disabled, .menu-list span { color: var(--muted); }
+.menu-list span { font-size: 13px; white-space: nowrap; }
+.menu-list [aria-current] { background: var(--accent-soft); font-weight: 500; }
+.menu-list p { padding: 10px; color: var(--muted); font-size: 13px; }
+
+.hints { display: grid; place-items: center; width: 44px; padding: 0; color: var(--muted); }
+.hints svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.hints .slash { stroke-dasharray: 26; transition: stroke-dashoffset .24s ease-out, opacity .24s; }
+.hints[aria-pressed="true"] { color: var(--accent-mark); }
+.hints[aria-pressed="true"] .slash { stroke-dashoffset: 26; opacity: 0; }
+
+.answer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; min-height: 48px; }
+.answer p { flex: 1 1 260px; color: var(--muted); }
+.actions { display: flex; gap: 8px; }
+
+.dots { display: flex; flex-wrap: wrap; margin-left: -5px; }
+.dot { width: 24px; height: 28px; padding: 0; border: 0; background: transparent; }
+.dot::before { content: ''; display: block; width: 14px; height: 14px; margin: auto; border: 1.5px solid var(--line-strong); border-radius: 50%; transition: background .16s, border-color .16s; }
+.dot:hover:enabled::before { border-color: var(--ink); }
+.dot.is-matched::before { border-color: var(--accent-mark); background: var(--accent-mark); }
+.dot.is-sounding::before { border-color: var(--ink); background: var(--ink); }
+
+@media (max-width: 640px) {
+  .practice { gap: 28px; padding-bottom: 32px; }
+  .game { padding: 16px; }
+  /* The step names are long, so the step menu gets a row of its own. */
+  #song-menu { flex-basis: 0; }
+  #step-menu { flex-basis: 100%; order: 1; }
+  .game .piano { height: 190px; }
+  .game .piano.is-wide { --gap: 2px; --key-radius: 5px; }
+  .actions, .actions .is-primary { flex: 1; }
+}

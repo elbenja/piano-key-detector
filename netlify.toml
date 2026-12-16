@@ -1,6 +1,11 @@
 [build]
-  command = "node build-songs.mjs && node build-headers.mjs"
+  command = "npm run build"
   publish = "public"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "script-src 'self'"
 
 [[redirects]]
   from = "/echo-keys.html"

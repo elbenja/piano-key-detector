@@ -1,15 +1,35 @@
 # Piano Key Detector
 
-[Open Piano Monitor](https://privia-key-detector.netlify.app/piano-monitor.html) or [practice by ear with Echo Keys](https://privia-key-detector.netlify.app/).
+[Open Piano Monitor](https://privia-key-detector.netlify.app/piano-monitor.html) or [practice with Play It By Ear](https://privia-key-detector.netlify.app/).
 
 A browser app for the Casio Privia PX-S1100 and other USB MIDI keyboards. Play any of the 88 keys (A0–C8) to see it highlighted on the piano and on the grand staff. Chords display all held notes.
 
 Open the app in desktop Chrome or MIDIWeb Browser, pair or plug in your piano, then choose **Connect MIDI** in the top bar. The app uses the same device for note detection and playback. If several MIDI devices are available, choose your piano in the device picker.
 
-Press a key on screen to play it through the connected piano. Without a MIDI piano, both pages use a built-in browser piano sound, and you can answer Echo Keys phrases on the on-screen keys.
+Press a key on screen to play it through the connected piano. Without a MIDI piano, both pages use a built-in browser piano sound, and you can answer Play It By Ear phrases on the on-screen keys. On a computer, the letters on the keys play them too.
 
-Echo Keys can also teach a song: pick one from the **Songs** list. Each song starts with its most repeated patterns, continues with longer sections, and ends with the whole song from memory. Each stage covers the right hand, then the left, and the app plays the other hand along with you.
+Play It By Ear can also teach a song: pick one from the **Song** menu. Each song starts with its most repeated patterns, continues with longer sections, and ends with the whole song from memory. Each stage covers the right hand, then the left, and the app plays the other hand along with you.
 
 To add a song, put a MIDI file in `midi-songs/` with the melody in the first track and, if there is one, the left hand in the second. The file name sets the order and the title, so `10-silent-night.mid` becomes "Silent Night". `build-songs.mjs` finds the patterns and sections. Files with chords in the first track are skipped.
 
-Netlify runs `node build-songs.mjs` to turn the MIDI files into `public/songs.json` and `node build-headers.mjs` to generate the script policy, then serves the static files in `public/`. Run `node build-songs.mjs` once before serving `public/` locally.
+## Development
+
+The app is plain HTML, CSS and JavaScript modules, with no dependencies and no bundler.
+
+```
+npm run build   # Turns the MIDI files into public/songs.json. Run it once first.
+npm start       # Serves the app at http://localhost:8123.
+npm test        # Checks the practice rules, note names and MIDI handling.
+```
+
+| Folder | What is in it |
+| --- | --- |
+| `public/js/core/` | The rules: notes, exercises, progress and the practice session. No page code, so it runs in tests. |
+| `public/js/io/` | Sound and MIDI. |
+| `public/js/ui/` | One component per file: piano, menus, phrase dots, staff, moving background. They don't know about each other. |
+| `public/js/pages/` | One file per page. It connects the parts above. |
+| `public/styles/` | `tokens.css` holds every color, font and radius. `base.css` and `piano.css` are shared, and each page has its own file. |
+
+`PracticeSession` holds the state of a practice. Pages read it and redraw when it reports a change, and nothing else changes it.
+
+Netlify runs `npm run build`, then serves `public/`. The security policy in `netlify.toml` only allows scripts from the site itself, so keep scripts in files and not inline.

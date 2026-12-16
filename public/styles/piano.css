@@ -1,0 +1,61 @@
+/* Set --gap, --black-width and --travel on the keyboard to adapt it. */
+.piano { position: relative; isolation: isolate; display: flex; gap: var(--gap); }
+
+.key {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--key-radius);
+  background: var(--key-white);
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.3;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  /* A key goes down at once and comes back slowly, so even a quick tap is seen. */
+  transition: translate .24s var(--ease), background .24s, color .24s;
+}
+.key.is-unused { background: var(--key-unused); color: var(--muted); }
+.key.is-black {
+  position: absolute;
+  z-index: 2; /* Stays above its white neighbors while they move. */
+  top: 0;
+  left: calc(var(--at) * (100% + var(--gap)) / var(--whites) - var(--gap) / 2);
+  width: calc(var(--black-width) / var(--whites));
+  height: 62%;
+  translate: -50%;
+  padding-bottom: 12px;
+  border: 0;
+  border-radius: min(4px, var(--key-radius)) min(4px, var(--key-radius)) var(--key-radius) var(--key-radius);
+  background: var(--key-black);
+  color: #fff;
+}
+.key.is-lit { translate: 0 var(--travel); border-color: transparent; background: var(--accent); color: var(--on-accent); transition-duration: 0s; }
+.key.is-black.is-lit { translate: -50% var(--travel); }
+.key.is-wrong { background: var(--mistake); color: var(--on-mistake); animation: nudge .28s ease-out; }
+.key:focus-visible { z-index: 1; }
+.key-letter { font-size: 16px; font-weight: 500; }
+
+@keyframes nudge {
+  25% { margin-inline: -3px 3px; }
+  60% { margin-inline: 2px -2px; }
+}
+
+/* Touch screens have no computer keys to name. */
+@media (hover: none) {
+  .key-letter { display: none; }
+}
+@media (max-width: 640px) {
+  .piano.is-wide .key-letter { display: none; }
+  .piano.is-wide .key-label { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .key.is-wrong { animation: none; }
+}
