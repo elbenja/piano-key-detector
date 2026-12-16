@@ -5,7 +5,7 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "script-src 'self'"
+    Content-Security-Policy = "script-src 'self' https://gc.zgo.at"
 
 [[redirects]]
   from = "/echo-keys.html"
