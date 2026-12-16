@@ -30,8 +30,13 @@ beforeEach(() => {
   storage = memoryStorage();
   instrument = { play: note => played.push(note) > 0, stop() {} };
   progress = new Progress(() => storage);
-  session = new PracticeSession({ instrument, progress });
+  open();
 });
+
+// Starts a practice with the progress made so far.
+function open() {
+  session = new PracticeSession({ instrument, progress, song });
+}
 
 // Runs timers in small steps, because each one schedules the next.
 function wait(ms) {
@@ -47,19 +52,18 @@ function listen() {
   return [...played];
 }
 
-test('free practice plays a phrase, checks it and moves on', () => {
-  const phrase = listen();
-  assert.equal(phrase.length, 3);
-  for (const note of phrase) session.press(note);
+test('plays a phrase, checks it and moves on', () => {
+  assert.deepEqual(listen(), [60, 62]);
+  session.press(60);
+  session.press(62);
   assert.equal(session.phase, 'complete');
-  assert.equal(progress.completedPhrases, 1);
   wait(1500);
-  assert.equal(session.phase, 'listen');
+  assert.deepEqual([session.phase, session.phraseIndex], ['listen', 1]);
 });
 
-test('a wrong note starts a free phrase again', () => {
-  const [first] = listen();
-  session.press(first);
+test('a wrong note starts a pattern again', () => {
+  listen();
+  session.press(60);
   assert.equal(session.matched, 1);
   session.press(50);
   assert.deepEqual([session.matched, session.misses, session.wrongNote], [0, 1, 50]);
@@ -68,7 +72,7 @@ test('a wrong note starts a free phrase again', () => {
 
 test('a song section keeps its place after a wrong note and plays the other hand', () => {
   progress.recordStep(song, 0, 2);
-  session.selectSong(song);
+  open();
   assert.equal(session.stepIndex, 1, 'opens the first unfinished step');
   listen();
   played.length = 0;
@@ -80,7 +84,6 @@ test('a song section keeps its place after a wrong note and plays the other hand
 });
 
 test('finishing a step opens the next one and is remembered', () => {
-  session.selectSong(song);
   assert.ok(progress.isStepLocked(song, 1));
   listen();
   session.press(60);
@@ -97,7 +100,7 @@ test('finishing a step opens the next one and is remembered', () => {
 test('playing from memory goes straight to the answer', () => {
   progress.recordStep(song, 0, 2);
   progress.recordStep(song, 1, 1);
-  session.selectSong(song);
+  open();
   session.start();
   assert.equal(session.phase, 'answer');
   assert.deepEqual(played, []);
@@ -106,7 +109,6 @@ test('playing from memory goes straight to the answer', () => {
 });
 
 test('going back plays the phrase before', () => {
-  session.selectSong(song);
   session.start();
   assert.ok(!session.canGoBack, 'the first phrase has none before it');
   wait(20000);
@@ -119,20 +121,8 @@ test('going back plays the phrase before', () => {
   assert.deepEqual([session.phraseIndex, session.phase], [0, 'listen']);
 });
 
-test('going back in free practice plays the same phrase again', () => {
-  const first = listen();
-  for (const note of first) session.press(note);
-  wait(1500 + 20000);
-  played.length = 0;
-  session.goBack();
-  wait(20000);
-  assert.deepEqual(played, first);
-  assert.ok(!session.canGoBack);
-});
-
 test('only the next note of the answer is expected', () => {
   assert.ok(!session.expects(60));
-  session.selectSong(song);
   listen();
   assert.ok(session.expects(60));
   assert.ok(!session.expects(62));
@@ -147,6 +137,6 @@ test('an output that fails ends the practice with advice', () => {
 
 test('blocked storage still allows practice', () => {
   const blocked = new Progress(() => { throw new Error('blocked'); });
-  blocked.addPhrase();
-  assert.equal(blocked.completedPhrases, 1);
+  blocked.recordStep(song, 0, 1);
+  assert.equal(blocked.phrasesDone(song, 0), 1);
 });

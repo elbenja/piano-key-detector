@@ -39,12 +39,10 @@ export class PianoKeys {
     this.#keys.get(this.#tabStop).tabIndex = 0;
   }
 
-  // `inUse` limits which white keys look active. Without it they all do.
-  render({ lit, wrong, inUse }) {
+  render({ lit, wrong }) {
     for (const [note, key] of this.#keys) {
       key.classList.toggle('is-lit', lit.has(note));
       key.classList.toggle('is-wrong', lit.has(note) && note === wrong);
-      key.classList.toggle('is-unused', Boolean(inUse) && !inUse.has(note));
     }
   }
 

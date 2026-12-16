@@ -8,19 +8,17 @@ const LOCK = `
 // A button that opens a list of choices.
 //
 // `choices()` runs each time the menu opens and returns
-// [{ title, note, isCurrent, isLocked, onPick }]. `footnote()` may add a line below.
+// [{ title, note, isCurrent, isLocked, onPick }].
 export class Menu {
   #root;
   #button;
   #fields = {};
   #list;
   #choices;
-  #footnote;
 
-  constructor(root, { choices, footnote = () => '' }) {
+  constructor(root, { choices }) {
     this.#root = root;
     this.#choices = choices;
-    this.#footnote = footnote;
     root.classList.add('menu');
     root.innerHTML = `
       <button class="menu-button" type="button" aria-expanded="false">
@@ -57,12 +55,6 @@ export class Menu {
     const items = document.createElement('ol');
     items.append(...this.#choices().map(choice => this.#createItem(choice)));
     this.#list.replaceChildren(items);
-    const footnote = this.#footnote();
-    if (footnote) {
-      const line = document.createElement('p');
-      line.textContent = footnote;
-      this.#list.append(line);
-    }
     this.#list.hidden = false;
     this.#button.setAttribute('aria-expanded', 'true');
     this.#list.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });

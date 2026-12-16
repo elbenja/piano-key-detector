@@ -20,7 +20,6 @@
 .menu-list span { font-size: 13px; white-space: nowrap; }
 .menu-list svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .menu-list [aria-current] { background: var(--accent-soft); font-weight: 500; }
-.menu-list p { padding: 10px; color: var(--muted); font-size: 13px; }
 
 .hints { display: grid; place-items: center; width: 44px; padding: 0; color: var(--muted); }
 .hints svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

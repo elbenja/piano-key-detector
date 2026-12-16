@@ -26,6 +26,7 @@ export class ShortcutHelp {
   constructor(root, shortcuts) {
     this.#root = root;
     root.classList.add('shortcuts');
+    root.hidden = false;
     root.innerHTML = `<summary>${ICON}Shortcuts</summary><ul></ul>`;
     root.querySelector('ul').innerHTML = shortcuts.map(({ label, note, caps }) => `
       <li>${label}<span class="caps">${caps.map(cap => `<kbd>${cap}</kbd>`).join('')}</span>${draw(note)}</li>`).join('');

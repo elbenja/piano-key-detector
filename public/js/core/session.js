@@ -1,7 +1,5 @@
-import { PHRASES_PER_LEVEL, LEVELS, SCALE, exerciseFor, makePhrase } from './exercises.js';
 import { noteName } from './notes.js';
 
-const FREE_PRACTICE_NOTE_MS = 460;
 const LONGEST_NOTE_MS = 2500;
 const LONGEST_GAP_MS = 145;
 const NEXT_PHRASE_MS = 1500;
@@ -19,7 +17,7 @@ export class PracticeSession {
   phase = 'idle';
   title = '';
   detail = INTRODUCTION;
-  song = undefined; // Unset during free practice.
+  song = undefined;
   stepIndex = 0;
   phraseIndex = 0;
   matched = 0;
@@ -30,66 +28,40 @@ export class PracticeSession {
 
   #instrument;
   #progress;
-  #onChange;
-  #random;
+  #onChange = () => {};
   #phrase = [];
   #noteTimes = [];
   #otherHand = []; // What the app plays along with each note.
   #otherTimers = [];
   #otherNotes = new Map();
   #timer;
-  #exercise; // The exercise the current free-practice phrase came from.
-  #history = [];
-  #historyIndex = -1;
   #runProgress = 0;
 
-  constructor({ instrument, progress, onChange = () => {}, random = Math.random }) {
+  constructor({ instrument, progress, song, onChange = () => {} }) {
     this.#instrument = instrument;
     this.#progress = progress;
+    this.selectSong(song);
     this.#onChange = onChange;
-    this.#random = random;
   }
 
   get step() {
-    return this.song?.steps[this.stepIndex];
-  }
-
-  get exercise() {
-    return this.#exercise ?? this.#nextExercise();
+    return this.song.steps[this.stepIndex];
   }
 
   get noteCount() {
-    return (this.#phrase.length ? this.#phrase : this.step?.phrases[this.phraseIndex])?.length ?? this.#nextExercise().length;
+    return this.step.phrases[this.phraseIndex].length;
   }
 
   // The notes the keyboard has to show.
   get keyRange() {
-    const notes = this.step?.phrases.flat().map(([note]) => note) ?? SCALE;
+    const notes = this.step.phrases.flat().map(([note]) => note);
     return [Math.min(...notes), Math.max(...notes)];
-  }
-
-  // The notes that free practice uses at this level. Songs use any key.
-  get notesInUse() {
-    return this.song ? undefined : new Set(SCALE.slice(0, this.exercise.range));
-  }
-
-  // How far along the current level or step is.
-  get position() {
-    if (this.song) return { current: this.phraseIndex + 1, total: this.step.phrases.length };
-    const exercise = this.exercise;
-    const upcoming = this.#nextExercise();
-    const advanced = upcoming.index > exercise.index || upcoming.length > exercise.length;
-    return {
-      current: advanced ? PHRASES_PER_LEVEL : this.#progress.completedPhrases % PHRASES_PER_LEVEL,
-      total: PHRASES_PER_LEVEL,
-      next: LEVELS[exercise.index + 1]?.name,
-    };
   }
 
   selectSong(song) {
     if (song === this.song) return;
     this.song = song;
-    this.selectStep(song ? Math.max(0, this.#progress.openStep(song)) : 0);
+    this.selectStep(Math.max(0, this.#progress.openStep(song)));
   }
 
   selectStep(index, title, detail) {
@@ -99,14 +71,9 @@ export class PracticeSession {
   }
 
   start() {
-    if (this.song) {
-      if (this.phase === 'idle') this.#runProgress = this.phraseIndex;
-      else this.phraseIndex++;
-    } else {
-      this.#historyIndex++;
-      if (this.#historyIndex === this.#history.length) this.#history.push(this.#newPhrase());
-    }
-    this.#playSelectedPhrase(!this.step?.fromMemory);
+    if (this.phase === 'idle') this.#runProgress = this.phraseIndex;
+    else this.phraseIndex++;
+    this.#playSelectedPhrase(!this.step.fromMemory);
   }
 
   replay() {
@@ -118,27 +85,21 @@ export class PracticeSession {
   }
 
   get canGoBack() {
-    return this.phase !== 'idle' && (this.song ? this.phraseIndex : this.#historyIndex) > 0;
+    return this.phase !== 'idle' && this.phraseIndex > 0;
   }
 
   goBack() {
     if (!this.canGoBack) return;
-    if (this.song) this.phraseIndex--;
-    else this.#historyIndex--;
+    this.phraseIndex--;
     this.#playSelectedPhrase();
   }
 
   end(title = '', detail = INTRODUCTION) {
     this.#stopPlayback();
     this.#phrase = [];
-    this.#exercise = undefined;
-    this.#history = [];
-    this.#historyIndex = -1;
     // A finished step starts again.
-    if (this.song) {
-      this.phraseIndex = this.#progress.isStepFinished(this.song, this.stepIndex)
-        ? 0 : this.#progress.phrasesDone(this.song, this.stepIndex);
-    }
+    this.phraseIndex = this.#progress.isStepFinished(this.song, this.stepIndex)
+      ? 0 : this.#progress.phrasesDone(this.song, this.stepIndex);
     this.matched = 0;
     this.wrongNote = undefined;
     this.#setPhase('idle', title, detail);
@@ -162,33 +123,12 @@ export class PracticeSession {
     if (this.phase === 'answer') this.#checkAnswer(note);
   }
 
-  #nextExercise() {
-    return exerciseFor(this.#progress.completedPhrases);
-  }
-
-  #newPhrase() {
-    const exercise = this.#nextExercise();
-    let notes;
-    do {
-      notes = makePhrase(exercise, this.#random);
-    } while (notes.join() === this.#phrase.join());
-    return { notes, exercise, counted: false };
-  }
-
   #playSelectedPhrase(listen = true) {
-    if (this.song) {
-      const beat = 60000 / this.song.bpm;
-      const notes = this.step.phrases[this.phraseIndex];
-      this.#phrase = notes.map(([note]) => note);
-      this.#noteTimes = notes.map(([, beats]) => beats * beat);
-      this.#otherHand = notes.map(([, , chords]) => chords);
-    } else {
-      const entry = this.#history[this.#historyIndex];
-      this.#phrase = entry.notes;
-      this.#exercise = entry.exercise;
-      this.#noteTimes = entry.notes.map(() => FREE_PRACTICE_NOTE_MS);
-      this.#otherHand = [];
-    }
+    const beat = 60000 / this.song.bpm;
+    const notes = this.step.phrases[this.phraseIndex];
+    this.#phrase = notes.map(([note]) => note);
+    this.#noteTimes = notes.map(([, beats]) => beats * beat);
+    this.#otherHand = notes.map(([, , chords]) => chords);
     if (listen) this.replay();
     else this.#askForAnswer();
   }
@@ -233,7 +173,7 @@ export class PracticeSession {
   // Plays the other hand from this note until the next one. Playing on skips the rest.
   #playOtherHand(index) {
     this.#otherTimers.forEach(clearTimeout);
-    const beat = 60000 / this.song?.bpm;
+    const beat = 60000 / this.song.bpm;
     this.#otherTimers = (this.#otherHand[index] ?? []).map(([delay, beats, notes]) => setTimeout(() => {
       for (const note of notes) {
         this.#releaseOther(note);
@@ -266,9 +206,9 @@ export class PracticeSession {
 
   #askForAnswer() {
     let detail = 'Play the phrase back on the keyboard.';
-    if (this.step?.fromMemory) {
+    if (this.step.fromMemory) {
       detail = `Play ${this.step.hand ? `the ${this.step.hand}` : 'the song'} from memory. Replay the phrase if you get stuck.`;
-    } else if (this.step?.hand) {
+    } else if (this.step.hand) {
       detail = `Play the ${this.step.hand}. The app adds the other hand as you go.`;
     }
     this.matched = 0;
@@ -278,7 +218,7 @@ export class PracticeSession {
 
   #checkAnswer(note) {
     if (note !== this.#phrase[this.matched]) {
-      const keepPlace = this.step?.keepPlace;
+      const { keepPlace } = this.step;
       if (!keepPlace) this.matched = 0;
       this.wrongNote = note;
       this.misses++;
@@ -294,28 +234,10 @@ export class PracticeSession {
       return;
     }
     this.#finishNote();
-    if (this.song) this.#completeSongPhrase();
-    else this.#completePhrase();
+    this.#completePhrase();
   }
 
   #completePhrase() {
-    const entry = this.#history[this.#historyIndex];
-    if (!entry.counted) {
-      entry.counted = true;
-      this.#progress.addPhrase();
-    }
-    const upcoming = this.#history[this.#historyIndex + 1]?.exercise ?? this.#nextExercise();
-    let detail = 'Get ready for the next phrase.';
-    if (upcoming.index > entry.exercise.index) {
-      detail = `Level ${upcoming.index + 1} unlocked.`;
-    } else if (upcoming.length > entry.exercise.length) {
-      detail = `Your next phrase has ${upcoming.length} notes.`;
-    }
-    this.#setPhase('complete', 'Phrase complete', detail);
-    this.#timer = setTimeout(() => this.start(), NEXT_PHRASE_MS);
-  }
-
-  #completeSongPhrase() {
     const { song, stepIndex, step } = this;
     if (this.phraseIndex >= this.#runProgress) {
       this.#runProgress = this.phraseIndex + 1;

@@ -12,11 +12,10 @@ test('prefers the Casio and pairs its output', () => {
   assert.deepEqual([input.id, output.id], ['b', 'd']);
 });
 
-test('the output follows a chosen input until one is chosen too', () => {
+test('the output follows the chosen input', () => {
   const inputs = [port('a', 'Pad In'), port('b', 'CASIO USB-MIDI In')];
   const outputs = [port('c', 'Pad Out'), port('d', 'CASIO USB-MIDI Out')];
   assert.equal(choosePorts({ inputs, outputs, inputId: 'a' }).output.id, 'c');
-  assert.equal(choosePorts({ inputs, outputs, inputId: 'a', outputId: 'd' }).output.id, 'd');
 });
 
 test('connects an input and output whose names differ', () => {

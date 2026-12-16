@@ -17,7 +17,7 @@ uniform vec4 uHits[${MAX_HITS}]; // x and y in CSS pixels, age in seconds (negat
 
 const vec3 LIGHT = vec3(.965, .970, .977);
 const vec3 DARK = vec3(.560, .595, .640);
-const float RING = .2; // How dark the rings are: 0 hides them, 1 reaches DARK.
+const float RING = .4; // How dark the rings are: 0 hides them, 1 reaches DARK.
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));

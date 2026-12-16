@@ -4,11 +4,11 @@
 
 A browser app for the Casio Privia PX-S1100 and other USB MIDI keyboards. Play any of the 88 keys (A0–C8) to see it highlighted on the piano and on the grand staff. Chords display all held notes.
 
-Open the app in desktop Chrome or MIDIWeb Browser, pair or plug in your piano, then choose **Connect MIDI** in the top bar. The app uses the same device for note detection and playback. If several MIDI devices are available, choose your piano in the device picker.
+Open the app in desktop Chrome or MIDIWeb Browser, pair or plug in your piano, then choose **Connect MIDI** in the top bar. The app uses the same device for note detection and playback. If several MIDI devices are available, choose your piano in the device menu.
 
 Press a key on screen to play it through the connected piano. Without a MIDI piano, both pages use a built-in browser piano sound, and you can answer Play It By Ear phrases on the on-screen keys. On a computer, the letters on the keys play them too.
 
-Play It By Ear can also teach a song: pick one from the **Song** menu. Each song starts with its most repeated patterns, continues with longer sections, and ends with the whole song from memory. Each stage covers the right hand, then the left, and the app plays the other hand along with you.
+Play It By Ear teaches songs. It opens the first one you haven't finished, and the **Song** menu has the rest. Each song starts with its most repeated patterns, continues with longer sections, and ends with the whole song from memory. Each stage covers the right hand, then the left, and the app plays the other hand along with you.
 
 You can practice without touching the screen. The **Shortcuts** button shows this list too:
 
@@ -32,7 +32,7 @@ npm test        # Checks the practice rules, note names and MIDI handling.
 
 | Folder | What is in it |
 | --- | --- |
-| `public/js/core/` | The rules: notes, exercises, progress and the practice session. No page code, so it runs in tests. |
+| `public/js/core/` | The rules: notes, progress and the practice session. No page code, so it runs in tests. |
 | `public/js/io/` | Sound and MIDI. |
 | `public/js/ui/` | One component per file: piano, menus, phrase dots, staff, moving background. They don't know about each other. |
 | `public/js/pages/` | One file per page. It connects the parts above. |
