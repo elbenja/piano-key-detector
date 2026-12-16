@@ -1,12 +1,11 @@
 import { PHRASES_PER_LEVEL, LEVELS, SCALE, exerciseFor, makePhrase } from './exercises.js';
-import { LOWEST_KEY, noteName } from './notes.js';
+import { noteName } from './notes.js';
 
 const FREE_PRACTICE_NOTE_MS = 460;
 const LONGEST_NOTE_MS = 2500;
 const LONGEST_GAP_MS = 145;
 const NEXT_PHRASE_MS = 1500;
 const NEXT_STEP_MS = 2000;
-const DOUBLE_PRESS_MS = 500;
 const PROMPT_VELOCITY = 76;
 const OTHER_HAND_VELOCITY = 50;
 
@@ -43,7 +42,6 @@ export class PracticeSession {
   #history = [];
   #historyIndex = -1;
   #runProgress = 0;
-  #lastShortcut;
 
   constructor({ instrument, progress, onChange = () => {}, random = Math.random }) {
     this.#instrument = instrument;
@@ -119,13 +117,23 @@ export class PracticeSession {
     this.#playFrom(0);
   }
 
+  get canGoBack() {
+    return this.phase !== 'idle' && (this.song ? this.phraseIndex : this.#historyIndex) > 0;
+  }
+
+  goBack() {
+    if (!this.canGoBack) return;
+    if (this.song) this.phraseIndex--;
+    else this.#historyIndex--;
+    this.#playSelectedPhrase();
+  }
+
   end(title = '', detail = INTRODUCTION) {
     this.#stopPlayback();
     this.#phrase = [];
     this.#exercise = undefined;
     this.#history = [];
     this.#historyIndex = -1;
-    this.#lastShortcut = undefined;
     // A finished step starts again.
     if (this.song) {
       this.phraseIndex = this.#progress.isStepFinished(this.song, this.stepIndex)
@@ -144,15 +152,13 @@ export class PracticeSession {
     this.#playNote(index);
   }
 
-  // Takes a note the player struck. On a real piano, a double press on the
-  // lowest key goes back a phrase.
-  press(note, { fromPiano = false } = {}) {
-    const isAnswer = this.phase === 'answer' && this.#phrase[this.matched] === note;
-    if (fromPiano && note === LOWEST_KEY && !isAnswer) {
-      this.#pressShortcut();
-      return;
-    }
-    this.#lastShortcut = undefined;
+  // Whether this note is the next one of the answer.
+  expects(note) {
+    return this.phase === 'answer' && this.#phrase[this.matched] === note;
+  }
+
+  // Takes a note the player struck.
+  press(note) {
     if (this.phase === 'answer') this.#checkAnswer(note);
   }
 
@@ -329,24 +335,6 @@ export class PracticeSession {
     const detail = next ? `You finished “${step.title}”. Next: “${next.title}”.` : `You played all of ${song.title}.`;
     this.#setPhase('complete', title, detail);
     this.#timer = setTimeout(() => this.selectStep(next ? stepIndex + 1 : stepIndex, title, detail), NEXT_STEP_MS);
-  }
-
-  #pressShortcut() {
-    if (this.phase === 'idle') return;
-    const now = performance.now();
-    if (this.#lastShortcut === undefined || now - this.#lastShortcut > DOUBLE_PRESS_MS) {
-      this.#lastShortcut = now;
-      return;
-    }
-    this.#lastShortcut = undefined;
-    if (this.song) {
-      if (this.phraseIndex === 0) return;
-      this.phraseIndex--;
-    } else {
-      if (this.#historyIndex < 1) return;
-      this.#historyIndex--;
-    }
-    this.#playSelectedPhrase();
   }
 
   #setPhase(phase, title, detail) {

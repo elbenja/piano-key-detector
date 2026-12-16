@@ -1,5 +1,5 @@
 import { LEVELS } from '../core/exercises.js';
-import { noteName } from '../core/notes.js';
+import { LOWEST_KEY, noteName } from '../core/notes.js';
 import { Progress } from '../core/progress.js';
 import { PracticeSession } from '../core/session.js';
 import { createBrowserPiano } from '../io/browser-piano.js';
@@ -13,6 +13,7 @@ import { MidiControls } from '../ui/midi-controls.js';
 import { printIn } from '../ui/motion.js';
 import { PhraseDots } from '../ui/phrase-dots.js';
 import { PianoKeys } from '../ui/piano-keys.js';
+import { ShortcutHints } from '../ui/shortcut-hints.js';
 
 const KEY_VELOCITY = 88;
 const find = id => document.getElementById(id);
@@ -69,12 +70,25 @@ const stepMenu = new Menu(find('step-menu'), {
   },
 });
 
+// The lowest keys of a real piano work as controls, so nobody has to reach for the screen.
+const PLAY_KEY = LOWEST_KEY;
+const SHOW_KEY = LOWEST_KEY + 1;
+const BACK_KEY = LOWEST_KEY + 2;
+const shortcuts = [
+  { note: PLAY_KEY, label: 'Play melody', run: () => (session.phase === 'idle' ? session.start() : session.replay()) },
+  { note: SHOW_KEY, label: 'Show keys', run: showKeys },
+  { note: BACK_KEY, label: 'Previous melody', run: () => session.goBack() },
+];
+const shortcutHints = new ShortcutHints(find('shortcuts'), shortcuts);
+
 const connection = new MidiConnection({
   onMessage(data) {
     const note = held.receive(data);
     if (note !== undefined) {
       react(note, data[2], 'key');
-      session.press(note, { fromPiano: true });
+      const shortcut = shortcuts.find(choice => choice.note === note);
+      if (shortcut && !session.expects(note)) shortcut.run();
+      else session.press(note);
     }
     render();
   },
@@ -113,6 +127,17 @@ function hintsShown() {
   return hints.getAttribute('aria-pressed') === 'true';
 }
 
+function toggleHints() {
+  hints.setAttribute('aria-pressed', String(!hintsShown()));
+  render();
+}
+
+// Keys only show while the phrase plays, so showing them plays it again.
+function showKeys() {
+  toggleHints();
+  if (hintsShown() && session.phase === 'answer') session.replay();
+}
+
 // Moves the background for every note. While hints are off, a prompt moves
 // the middle, so that the background doesn't give the answer away.
 function react(note, velocity, source) {
@@ -143,6 +168,11 @@ function render() {
   if (hintsShown() && session.sounding !== undefined) lit.add(session.sounding);
   piano.render({ lit, wrong: session.wrongNote, inUse: session.notesInUse });
   dots.render(session);
+  shortcutHints.render({
+    connected: Boolean(connection.input),
+    held: held.notes,
+    unavailable: new Set(session.canGoBack ? [] : [BACK_KEY]),
+  });
 
   start.hidden = phase !== 'idle';
   replay.hidden = phase === 'idle';
@@ -153,10 +183,7 @@ function render() {
   lastPhase = phase;
 }
 
-hints.addEventListener('click', () => {
-  hints.setAttribute('aria-pressed', String(!hintsShown()));
-  render();
-});
+hints.addEventListener('click', toggleHints);
 start.addEventListener('click', () => session.start());
 replay.addEventListener('click', () => session.replay());
 end.addEventListener('click', () => session.end());

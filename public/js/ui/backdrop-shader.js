@@ -17,6 +17,7 @@ uniform vec4 uHits[${MAX_HITS}]; // x and y in CSS pixels, age in seconds (negat
 
 const vec3 LIGHT = vec3(.965, .970, .977);
 const vec3 DARK = vec3(.560, .595, .640);
+const float RING = .2; // How dark the rings are: 0 hides them, 1 reaches DARK.
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -63,7 +64,7 @@ void main() {
   vec2 q = (p - push) / 420.;
   vec2 warp = vec2(layeredNoise(q + uFlow * .10), layeredNoise(q + 9. - uFlow * .08));
   float folds = smoothstep(.30, .74, layeredNoise(q + 1.7 * warp));
-  float shade = folds * (.50 + .25 * uLevel) + clamp(ring, -.7, 1.2) * .62;
+  float shade = folds * (.50 + .25 * uLevel) + clamp(ring, -.7, 1.2) * RING;
 
   // Grain hides the banding that smooth grays show.
   float grain = (hash(gl_FragCoord.xy) - .5) / 90.;

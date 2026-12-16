@@ -105,17 +105,37 @@ test('playing from memory goes straight to the answer', () => {
   assert.deepEqual([session.phase, session.phraseIndex], ['answer', 1]);
 });
 
-test('a double press on the lowest piano key goes back a phrase', () => {
+test('going back plays the phrase before', () => {
   session.selectSong(song);
   session.start();
+  assert.ok(!session.canGoBack, 'the first phrase has none before it');
   wait(20000);
   session.press(60);
   session.press(62);
   wait(1500 + 20000);
   assert.equal(session.phraseIndex, 1);
-  session.press(21, { fromPiano: true });
-  session.press(21, { fromPiano: true });
-  assert.deepEqual([session.phraseIndex, session.phase, session.misses], [0, 'listen', 0]);
+  assert.ok(session.canGoBack);
+  session.goBack();
+  assert.deepEqual([session.phraseIndex, session.phase], [0, 'listen']);
+});
+
+test('going back in free practice plays the same phrase again', () => {
+  const first = listen();
+  for (const note of first) session.press(note);
+  wait(1500 + 20000);
+  played.length = 0;
+  session.goBack();
+  wait(20000);
+  assert.deepEqual(played, first);
+  assert.ok(!session.canGoBack);
+});
+
+test('only the next note of the answer is expected', () => {
+  assert.ok(!session.expects(60));
+  session.selectSong(song);
+  listen();
+  assert.ok(session.expects(60));
+  assert.ok(!session.expects(62));
 });
 
 test('an output that fails ends the practice with advice', () => {

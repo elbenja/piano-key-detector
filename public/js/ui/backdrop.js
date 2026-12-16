@@ -1,6 +1,8 @@
 import { FRAGMENT_SHADER, MAX_HITS, VERTEX_SHADER } from './backdrop-shader.js';
 
 const MAX_SCALE = 1; // The picture is soft, so sharper screens don't need more pixels.
+const DRIFT = 1.0; // How fast the smoke moves when nothing sounds.
+const DRIFT_FROM_SOUND = .8; // What the loudest playing adds to it.
 
 // The moving background. It reacts to notes and not to a microphone, so it
 // works the same for a MIDI piano, whose sound never reaches the browser.
@@ -79,7 +81,7 @@ export class Backdrop {
       if (!this.#reduced.matches) this.#hitData.set([x, y, age, force], index * 4);
     });
     this.#level += (Math.min(1, sounding) - this.#level) * Math.min(1, seconds * 9);
-    if (!this.#reduced.matches) this.#flow += seconds * (1.3 + this.#level * 2.5);
+    if (!this.#reduced.matches) this.#flow += seconds * (DRIFT + this.#level * DRIFT_FROM_SOUND);
 
     gl.uniform2f(this.#uniforms.uSize, this.#canvas.width, this.#canvas.height);
     gl.uniform1f(this.#uniforms.uScale, this.#scale);

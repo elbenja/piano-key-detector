@@ -1,5 +1,10 @@
 import { dropIn } from './motion.js';
 
+const LOCK = `
+  <svg width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Locked">
+    <rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
+  </svg>`;
+
 // A button that opens a list of choices.
 //
 // `choices()` runs each time the menu opens and returns
@@ -71,7 +76,8 @@ export class Menu {
     button.type = 'button';
     button.disabled = Boolean(isLocked);
     if (isCurrent) button.setAttribute('aria-current', 'true');
-    status.textContent = isLocked ? 'Locked' : note;
+    if (isLocked) status.innerHTML = LOCK;
+    else status.textContent = note;
     button.append(title, status);
     button.addEventListener('click', () => {
       this.close();

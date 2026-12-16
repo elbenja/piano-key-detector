@@ -10,6 +10,8 @@ Press a key on screen to play it through the connected piano. Without a MIDI pia
 
 Play It By Ear can also teach a song: pick one from the **Song** menu. Each song starts with its most repeated patterns, continues with longer sections, and ends with the whole song from memory. Each stage covers the right hand, then the left, and the app plays the other hand along with you.
 
+With a real 88-key piano, the three lowest keys work as controls, so you don't have to touch the screen: A0 plays the melody (again), B♭0 shows or hides its keys, and B0 goes back to the previous melody.
+
 To add a song, put a MIDI file in `midi-songs/` with the melody in the first track and, if there is one, the left hand in the second. The file name sets the order and the title, so `10-silent-night.mid` becomes "Silent Night". `build-songs.mjs` finds the patterns and sections. Files with chords in the first track are skipped.
 
 ## Development
