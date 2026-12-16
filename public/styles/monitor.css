@@ -1,0 +1,15 @@
+.monitor { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: 32px; width: min(100% - 32px, 1420px); margin-inline: auto; padding-block: 16px 48px; }
+.monitor .display { min-height: 2em; align-content: end; }
+.monitor .card { padding: 16px; }
+
+.chart { overflow-x: auto; border-radius: 4px; }
+.chart-inner { min-width: 950px; }
+.chart .piano { --gap: 1px; --black-width: 61%; --travel: 2px; --key-radius: 4px; height: clamp(120px, 13.5vw, 188px); }
+.chart .key { padding-bottom: 8px; font-size: 10px; }
+.chart .key:focus-visible { outline-offset: -3px; }
+.staff { display: block; width: 100%; height: 234px; }
+
+.footnotes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+@media (min-width: 1015px) {
+  .scroll-hint { display: none; }
+}
