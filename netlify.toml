@@ -8,6 +8,12 @@
     Content-Security-Policy = "script-src 'self' https://gc.zgo.at"
 
 [[redirects]]
+  from = "https://playitbyear.netlify.app/*"
+  to = "https://byear.silverdesk.com/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/echo-keys.html"
   to = "/"
   status = 301
