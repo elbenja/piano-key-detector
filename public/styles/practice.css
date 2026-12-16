@@ -25,7 +25,7 @@
 .hints { display: grid; place-items: center; width: 44px; padding: 0; color: var(--muted); }
 .hints svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .hints .slash { stroke-dasharray: 26; transition: stroke-dashoffset .24s ease-out, opacity .24s; }
-.hints[aria-pressed="true"] { color: var(--accent-mark); }
+.hints[aria-pressed="true"]:enabled { background: var(--line); color: var(--ink); }
 .hints[aria-pressed="true"] .slash { stroke-dashoffset: 26; opacity: 0; }
 
 .answer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; min-height: 48px; }
