@@ -1,6 +1,6 @@
 # Piano Key Detector
 
-[Open Piano Monitor](https://privia-key-detector.netlify.app/piano-monitor.html) or [practice with Play It By Ear](https://privia-key-detector.netlify.app/).
+[Open Piano Monitor](https://byear.silverdesk.com/piano-monitor.html) or [practice with Play It By Ear](https://byear.silverdesk.com/).
 
 A browser app for the Casio Privia PX-S1100 and other USB MIDI keyboards. Play any of the 88 keys (A0–C8) to see it highlighted on the piano and on the grand staff. Chords display all held notes.
 
@@ -40,4 +40,4 @@ npm test        # Checks the practice rules, note names and MIDI handling.
 
 `PracticeSession` holds the state of a practice. Pages read it and redraw when it reports a change, and nothing else changes it.
 
-Netlify runs `npm run build`, then serves `public/`. The security policy in `netlify.toml` only allows scripts from the site itself, so keep scripts in files and not inline.
+Netlify runs `npm run build`, then serves `public/`. The security policy in `netlify.toml` only allows scripts from the site itself and GoatCounter, which counts visits, so keep scripts in files and not inline.
