@@ -1,7 +1,6 @@
-const PHRASES_KEY = 'echo-keys-completed-phrases';
 const SONGS_KEY = 'echo-keys-song-steps';
 
-// Remembers what has been completed. The keys keep the app's first name, so
+// Remembers what has been completed. The key keeps the app's first name, so
 // progress saved before the rename still loads. When storage is blocked,
 // progress lasts for the page session.
 export class Progress {
@@ -10,14 +9,7 @@ export class Progress {
 
   constructor(storage = () => localStorage) {
     this.#storage = storage;
-    const count = Number(this.#read(PHRASES_KEY));
-    this.completedPhrases = Number.isSafeInteger(count) && count >= 0 ? count : 0;
     this.#songs = this.#read(SONGS_KEY) ?? {};
-  }
-
-  addPhrase() {
-    this.completedPhrases++;
-    this.#write(PHRASES_KEY, this.completedPhrases);
   }
 
   phrasesDone(song, stepIndex) {

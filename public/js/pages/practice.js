@@ -1,4 +1,3 @@
-import { LEVELS } from '../core/exercises.js';
 import { LOWEST_KEY, noteName } from '../core/notes.js';
 import { Progress } from '../core/progress.js';
 import { PracticeSession } from '../core/session.js';
@@ -25,13 +24,23 @@ const replay = find('replay');
 const end = find('end');
 const smallScreen = matchMedia('(max-width: 640px)');
 
+const backdrop = new Backdrop(find('backdrop'));
+
+let songs;
+try {
+  songs = await (await fetch('/songs.json')).json();
+} catch (error) {
+  detail.textContent = 'Couldn’t load the songs. Check your connection, then refresh the page.';
+  throw error;
+}
+
 const progress = new Progress();
+// Opens the first song that still has something to learn.
+const firstSong = songs.find(song => progress.openStep(song) !== -1) ?? songs[0];
 const held = new HeldNotes();
 const browserPiano = createBrowserPiano();
 const instrument = new Instrument(browserPiano, react);
-const session = new PracticeSession({ instrument, progress, onChange: render });
-const backdrop = new Backdrop(find('backdrop'));
-let songs = [];
+const session = new PracticeSession({ instrument, progress, song: firstSong, onChange: render });
 let lastPhase = session.phase;
 
 const piano = new PianoKeys(find('piano'), {
@@ -49,8 +58,8 @@ const piano = new PianoKeys(find('piano'), {
 const dots = new PhraseDots(find('dots'), { onPreview: index => session.previewNote(index) });
 
 const songMenu = new Menu(find('song-menu'), {
-  choices: () => [undefined, ...songs].map(song => ({
-    title: song?.title ?? 'Free practice',
+  choices: () => songs.map(song => ({
+    title: song.title,
     note: songStatus(song),
     isCurrent: song === session.song,
     onPick: () => session.selectSong(song),
@@ -58,16 +67,7 @@ const songMenu = new Menu(find('song-menu'), {
 });
 
 const stepMenu = new Menu(find('step-menu'), {
-  choices: () => (session.song ? songSteps(session.song) : LEVELS.map(({ name }, index) => ({
-    title: name,
-    isCurrent: index === session.exercise.index,
-    isLocked: index > session.exercise.index,
-  }))),
-  footnote() {
-    if (session.song) return '';
-    const { current, total, next } = session.position;
-    return `${current} of ${total} phrases to unlock ${next ? `“${next}”` : 'a longer phrase'}.`;
-  },
+  choices: () => songSteps(session.song),
 });
 
 // Each runs from one of the lowest keys of a real piano, so nobody has to
@@ -105,7 +105,6 @@ connection.onChange(portsChanged => {
 new MidiControls(find('midi'), connection);
 
 function songStatus(song) {
-  if (!song) return `Level ${session.exercise.index + 1}`;
   const open = progress.openStep(song);
   if (open === -1) return 'Done';
   return open || progress.phrasesDone(song, 0) ? `Step ${open + 1} of ${song.steps.length}` : '';
@@ -147,9 +146,9 @@ function react(note, velocity, source) {
 }
 
 function render() {
-  const { phase, song, stepIndex, step, exercise, position } = session;
+  const { phase, song, stepIndex, step, phraseIndex } = session;
 
-  const nextTitle = session.title || song?.title || 'Free practice';
+  const nextTitle = session.title || song.title;
   if (title.textContent !== nextTitle) {
     title.textContent = nextTitle;
     printIn(title);
@@ -157,17 +156,17 @@ function render() {
   title.classList.toggle('is-mistake', session.wrongNote !== undefined);
   detail.textContent = session.detail;
 
-  songMenu.render({ label: 'Song', value: song?.title ?? 'Free practice' });
+  songMenu.render({ label: 'Song', value: song.title });
   stepMenu.render({
-    label: song ? `Step ${stepIndex + 1}` : `Level ${exercise.index + 1}`,
-    value: step?.title ?? exercise.name,
-    note: `${position.current} of ${position.total}`,
+    label: `Step ${stepIndex + 1}`,
+    value: step.title,
+    note: `${phraseIndex + 1} of ${step.phrases.length}`,
   });
 
   piano.setRange(...session.keyRange, smallScreen.matches ? 8 : 11);
   const lit = new Set([...held.notes, ...piano.pressedNotes]);
   if (hintsShown() && session.sounding !== undefined) lit.add(session.sounding);
-  piano.render({ lit, wrong: session.wrongNote, inUse: session.notesInUse });
+  piano.render({ lit, wrong: session.wrongNote });
   dots.render(session);
   shortcutHelp.render({ connected: Boolean(connection.input) });
 
@@ -191,5 +190,3 @@ window.addEventListener('pagehide', () => {
 playFromComputerKeys(piano);
 runFromComputerKeys(shortcuts);
 render();
-
-songs = await fetch('/songs.json').then(response => response.json());

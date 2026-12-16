@@ -22,7 +22,6 @@
   /* A key goes down at once and comes back slowly, so even a quick tap is seen. */
   transition: translate .24s var(--ease), background .24s, color .24s;
 }
-.key.is-unused { background: var(--key-unused); color: var(--muted); }
 .key.is-black {
   position: absolute;
   z-index: 2; /* Stays above its white neighbors while they move. */

@@ -4,14 +4,14 @@ const PREFERRED = /casio|privia|px[- ]?s1100|wu[- ]?bt10/i;
 const deviceName = port => (port.name ?? '').trim().replace(/[\s:-]+(?:input|output|in|out)$/i, '').toLowerCase();
 const isSameDevice = (a, b) => deviceName(a) !== '' && deviceName(a) === deviceName(b);
 
-// Uses the ports the player chose, or else the likeliest piano.
-export function choosePorts({ inputs, outputs, inputId, outputId }) {
+// Uses the input the player chose, or else the likeliest piano. The output
+// belongs to the same device.
+export function choosePorts({ inputs, outputs, inputId }) {
   const input = inputs.find(port => port.id === inputId)
     ?? inputs.find(port => PREFERRED.test(port.name))
     ?? inputs.find(port => outputs.some(other => isSameDevice(port, other)))
     ?? inputs[0];
-  const output = outputs.find(port => port.id === outputId)
-    ?? outputs.find(port => input && isSameDevice(port, input))
+  const output = outputs.find(port => input && isSameDevice(port, input))
     ?? outputs.find(port => PREFERRED.test(port.name))
     ?? outputs[0];
   return { input, output };
@@ -28,7 +28,7 @@ export class MidiConnection {
   output = undefined;
 
   #access;
-  #chosen = {};
+  #chosenInput;
   #onMessage;
   #listeners = [];
 
@@ -60,9 +60,8 @@ export class MidiConnection {
     }
   }
 
-  // Without an output choice, the output follows the input's device.
-  choose({ inputId, outputId }) {
-    this.#chosen = inputId ? { inputId } : { ...this.#chosen, outputId };
+  choose(inputId) {
+    this.#chosenInput = inputId;
     this.#sync();
   }
 
@@ -70,7 +69,7 @@ export class MidiConnection {
     const connected = ports => [...ports.values()].filter(port => port.state === 'connected');
     this.inputs = connected(this.#access.inputs);
     this.outputs = connected(this.#access.outputs);
-    const { input, output } = choosePorts({ inputs: this.inputs, outputs: this.outputs, ...this.#chosen });
+    const { input, output } = choosePorts({ inputs: this.inputs, outputs: this.outputs, inputId: this.#chosenInput });
     const changed = input !== this.input || output !== this.output;
     if (input !== this.input) {
       if (this.input) this.input.onmidimessage = null;
