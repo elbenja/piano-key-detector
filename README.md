@@ -36,7 +36,7 @@ npm test        # Checks the practice rules, note names and MIDI handling.
 | `public/js/io/` | Sound and MIDI. |
 | `public/js/ui/` | One component per file: piano, menus, phrase dots, staff, moving background. They don't know about each other. |
 | `public/js/pages/` | One file per page. It connects the parts above. |
-| `public/styles/` | `tokens.css` holds every color, font and radius. `base.css` and `piano.css` are shared, and each page has its own file. |
+| `public/styles/` | `tokens.css` holds every color and font, and the shared radii. `base.css` and `piano.css` are shared, and each page has its own file. |
 
 `PracticeSession` holds the state of a practice. Pages read it and redraw when it reports a change, and nothing else changes it.
 

@@ -1,4 +1,4 @@
-import { keyboardLayout, noteName } from '../core/notes.js';
+import { MIDDLE_C, keyboardLayout, noteName } from '../core/notes.js';
 
 // A playable keyboard for pointers, Tab and arrow keys.
 //
@@ -9,11 +9,12 @@ export class PianoKeys {
   #describe;
   #onPress;
   #onRelease;
+  #layout = [];
   #keys = new Map();
   #pressed = new Map(); // What presses each note: a pointer, a key or a computer-key code.
   #tabStop;
 
-  constructor(root, { onPress, onRelease, describe = note => ({ label: noteName(note) }) }) {
+  constructor(root, { onPress, onRelease, describe }) {
     this.#root = root;
     this.#onPress = onPress;
     this.#onRelease = onRelease;
@@ -29,13 +30,14 @@ export class PianoKeys {
   setRange(low, high, minimumWhites) {
     const { keys, whites } = keyboardLayout(low, high, minimumWhites);
     const first = keys[0].note;
-    if (this.#keys.size === keys.length && this.#keys.has(first)) return;
+    if (this.#layout.length === keys.length && this.#layout[0].note === first) return;
     this.releaseAll();
+    this.#layout = keys;
     this.#keys.clear();
     this.#root.style.setProperty('--whites', whites);
     this.#root.classList.toggle('is-wide', whites > 14);
     this.#root.replaceChildren(...keys.map(key => this.#createKey(key)));
-    this.#tabStop = this.#keys.has(60) ? 60 : first;
+    this.#tabStop = this.#keys.has(MIDDLE_C) ? MIDDLE_C : first;
     this.#keys.get(this.#tabStop).tabIndex = 0;
   }
 
@@ -72,9 +74,7 @@ export class PianoKeys {
 
   // The note on the nth white key, or on the black key just before it.
   noteAt(whitesBefore, black) {
-    for (const [note, key] of this.#keys) {
-      if (Number(key.dataset.at) === whitesBefore && key.classList.contains('is-black') === black) return note;
-    }
+    return this.#layout.find(key => key.whitesBefore === whitesBefore && key.black === black)?.note;
   }
 
   #createKey({ note, black, whitesBefore }) {
@@ -84,7 +84,6 @@ export class PianoKeys {
     key.className = black ? 'key is-black' : 'key';
     key.tabIndex = -1;
     key.dataset.note = note;
-    key.dataset.at = whitesBefore;
     key.style.setProperty('--at', whitesBefore);
     key.setAttribute('aria-label', name);
     for (const [className, text] of [['key-letter', letter], ['key-label', label]]) {

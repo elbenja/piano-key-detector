@@ -34,7 +34,7 @@
   border: 0;
   border-radius: min(4px, var(--key-radius)) min(4px, var(--key-radius)) var(--key-radius) var(--key-radius);
   background: var(--key-black);
-  color: #fff;
+  color: var(--on-key-black);
 }
 .key.is-lit { translate: 0 var(--travel); border-color: transparent; background: var(--accent); color: var(--on-accent); transition-duration: 0s; }
 .key.is-black.is-lit { translate: -50% var(--travel); }

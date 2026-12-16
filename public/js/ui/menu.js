@@ -1,7 +1,7 @@
 import { dropIn } from './motion.js';
 
 const LOCK = `
-  <svg width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Locked">
+  <svg class="icon" width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Locked">
     <rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
   </svg>`;
 
@@ -23,9 +23,9 @@ export class Menu {
     root.innerHTML = `
       <button class="menu-button" type="button" aria-expanded="false">
         <span class="menu-label"></span><span class="menu-value"></span><span class="menu-note"></span>
-        <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg>
+        <svg class="icon" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4"/></svg>
       </button>
-      <div class="menu-list" hidden></div>`;
+      <div class="menu-list popover" hidden></div>`;
     this.#button = root.querySelector('.menu-button');
     this.#list = root.querySelector('.menu-list');
     for (const name of ['label', 'value', 'note']) this.#fields[name] = root.querySelector(`.menu-${name}`);
@@ -74,7 +74,7 @@ export class Menu {
     button.addEventListener('click', () => {
       this.close();
       this.#button.focus();
-      onPick?.();
+      onPick();
     });
     item.append(button);
     return item;
