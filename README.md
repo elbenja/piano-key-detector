@@ -18,7 +18,7 @@ You can practice without touching the screen. The **Shortcuts** button shows thi
 | See or hide its notes | B♭0 | Shift + H |
 | Go back to the previous melody | B0 | Left arrow |
 
-To add a song, put a MIDI file in `midi-songs/` with the melody in the first track and, if there is one, the left hand in the second. The file name sets the order and the title, so `10-silent-night.mid` becomes "Silent Night". `build-songs.mjs` finds the patterns and sections. Files with chords in the first track are skipped.
+To add a song, put a MIDI file in `midi-songs/` with the melody in the first track and, if there is one, the left hand in the second. The file name sets the order and the title, so `3-silent-night.mid` becomes "Silent Night", the third song. Songs go from simple to complex, so give a new one the number that fits its difficulty and renumber the ones after it. `build-songs.mjs` finds the patterns and sections. Files with chords in the first track are skipped.
 
 ## Development
 
