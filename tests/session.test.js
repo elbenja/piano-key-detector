@@ -7,8 +7,8 @@ const song = {
   id: 'test', title: 'Test song', bpm: 60,
   steps: [
     { title: 'Patterns', phrases: [[[60, 1], [62, 1]], [[64, 1], [65, 1]]] },
-    { title: 'Sections', hand: 'right hand', keepPlace: true, phrases: [[[60, 1, [[0, 1, [48, 52]]]], [62, 1]]] },
-    { title: 'Whole song', keepPlace: true, fromMemory: true, phrases: [[[60, 1]], [[62, 1]]] },
+    { title: 'Sections', hand: 'right hand', phrases: [[[60, 1, [[0, 1, [48, 52]], [.5, .5, [55]]]], [62, 1]]] },
+    { title: 'Whole song', fromMemory: true, phrases: [[[60, 1]], [[62, 1], [64, 1]]] },
   ],
 };
 
@@ -70,7 +70,7 @@ test('a wrong note starts a pattern again', () => {
   assert.equal(session.detail, 'You played D3. Start the phrase from the beginning.');
 });
 
-test('a song section keeps its place after a wrong note and plays the other hand', () => {
+test('a wrong note starts a song section again and stops the other hand', () => {
   progress.recordStep(song, 0, 2);
   open();
   assert.equal(session.stepIndex, 1, 'opens the first unfinished step');
@@ -80,7 +80,21 @@ test('a song section keeps its place after a wrong note and plays the other hand
   wait(10);
   assert.deepEqual(played, [48, 52]);
   session.press(50);
+  assert.equal(session.matched, 0);
+  wait(1000);
+  assert.deepEqual(played, [48, 52], 'the rest of the other hand is skipped');
+});
+
+test('a wrong note in the whole song starts the current phrase again', () => {
+  progress.recordStep(song, 0, 2);
+  progress.recordStep(song, 1, 1);
+  open();
+  session.start();
+  session.press(60);
+  session.press(62);
   assert.equal(session.matched, 1);
+  session.press(50);
+  assert.deepEqual([session.phase, session.phraseIndex, session.matched], ['answer', 1, 0]);
 });
 
 test('finishing a step opens the next one and is remembered', () => {

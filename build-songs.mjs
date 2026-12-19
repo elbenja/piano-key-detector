@@ -145,13 +145,11 @@ function makeSteps([right, left], beatsPerBar) {
     stages[1].push({
       title: `Sections${suffix}`,
       hand: left && hand.name,
-      keepPlace: true,
       phrases: pickBlocks(sections.blocks).map(({ notes }) => writePhrase(notes, other)),
     });
     stages[2].push({
       title: `Whole song${suffix}`,
       hand: left && hand.name,
-      keepPlace: true,
       fromMemory: true,
       phrases: whole.blocks.map(({ notes }, block) => writePhrase(notes, other, whole.blocks[block + 1]?.notes[0])),
     });
