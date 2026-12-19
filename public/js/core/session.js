@@ -218,12 +218,11 @@ export class PracticeSession {
 
   #checkAnswer(note) {
     if (note !== this.#phrase[this.matched]) {
-      const { keepPlace } = this.step;
-      if (!keepPlace) this.matched = 0;
+      this.#stopPlayback();
+      this.matched = 0;
       this.wrongNote = note;
       this.misses++;
-      const advice = keepPlace ? 'Try that note again.' : 'Start the phrase from the beginning.';
-      this.#setPhase('answer', 'Try again', `You played ${noteName(note)}. ${advice}`);
+      this.#setPhase('answer', 'Try again', `You played ${noteName(note)}. Start the phrase from the beginning.`);
       return;
     }
     this.wrongNote = undefined;
